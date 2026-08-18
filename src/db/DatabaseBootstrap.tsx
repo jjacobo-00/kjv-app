@@ -5,7 +5,7 @@ import { Asset } from 'expo-asset';
 import { SQLiteProvider } from 'expo-sqlite';
 import { BookOpen, AlertCircle } from 'lucide-react-native';
 
-const DB_NAME = 'kjv_v19.db';
+const DB_NAME = 'kjv_v20.db';
 
 interface Props {
   children: React.ReactNode;

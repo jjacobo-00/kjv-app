@@ -119,6 +119,8 @@ export const VerseRow: React.FC<Props> = React.memo(
 
 const styles = StyleSheet.create({
   container: {
+    width: '100%',
+    alignSelf: 'stretch',
     paddingVertical: 8,
     paddingHorizontal: 16,
     borderRadius: 8,

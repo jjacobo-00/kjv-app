@@ -15,7 +15,10 @@ interface Props {
 const THEME_OPTIONS: Array<{ id: ThemeMode; label: string; previewBg: string; previewText: string }> = [
   { id: 'light', label: 'Light', previewBg: '#FFFFFF', previewText: '#0F172A' },
   { id: 'sepia', label: 'Sepia', previewBg: '#FBF0D9', previewText: '#3B2A14' },
+  { id: 'parchment', label: 'Parchment', previewBg: '#F5EBE1', previewText: '#2D241E' },
   { id: 'dark', label: 'Dark', previewBg: '#0F172A', previewText: '#F8FAFC' },
+  { id: 'olive', label: 'Olive', previewBg: '#151E1C', previewText: '#E2ECE9' },
+  { id: 'sinai', label: 'Sinai', previewBg: '#0B132B', previewText: '#E0E1DD' },
   { id: 'oled', label: 'OLED', previewBg: '#000000', previewText: '#FAFAFA' },
 ];
 
@@ -532,19 +535,21 @@ const styles = StyleSheet.create({
   },
   themeGrid: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
   },
   themeCard: {
-    flex: 1,
-    height: 60,
+    width: '22.8%',
+    height: 54,
     borderRadius: 12,
     borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: 4,
   },
   themeCardText: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 11,
+    fontWeight: '700',
   },
   stepperContainer: {
     flexDirection: 'row',

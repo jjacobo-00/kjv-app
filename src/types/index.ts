@@ -66,7 +66,7 @@ export interface SearchResult {
   matchType: 'exact' | 'reference' | 'topic' | 'fts';
 }
 
-export type ThemeMode = 'light' | 'sepia' | 'dark' | 'oled';
+export type ThemeMode = 'light' | 'sepia' | 'dark' | 'oled' | 'parchment' | 'olive' | 'sinai';
 export type FontFamily = 'serif' | 'sans';
 
 export interface HighlightItem {

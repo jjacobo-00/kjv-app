@@ -818,6 +818,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   themeCatalogCard: {
+    width: '100%',
+    alignSelf: 'stretch',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -889,6 +891,8 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   themeVerseCard: {
+    width: '100%',
+    alignSelf: 'stretch',
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,
@@ -944,6 +948,8 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   resultCard: {
+    width: '100%',
+    alignSelf: 'stretch',
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,

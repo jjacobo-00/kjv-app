@@ -518,6 +518,8 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   bookmarkCard: {
+    width: '100%',
+    alignSelf: 'stretch',
     padding: 14,
     borderRadius: 14,
     borderWidth: 1,

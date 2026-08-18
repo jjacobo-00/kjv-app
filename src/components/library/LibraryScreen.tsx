@@ -391,6 +391,8 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
   },
   itemCard: {
+    width: '100%',
+    alignSelf: 'stretch',
     flexDirection: 'row',
     alignItems: 'center',
     padding: 14,

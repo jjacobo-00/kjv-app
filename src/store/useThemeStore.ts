@@ -21,7 +21,8 @@ export const useThemeStore = create<ThemeState>()(
       },
       toggleDarkLight: () => {
         const current = get().mode;
-        const next: ThemeMode = current === 'dark' || current === 'oled' ? 'light' : 'dark';
+        const isCurrentDark = themes[current]?.isDark ?? false;
+        const next: ThemeMode = isCurrentDark ? 'light' : 'dark';
         set({ mode: next, palette: themes[next] });
       },
     }),
