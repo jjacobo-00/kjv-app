@@ -1,0 +1,60 @@
+name: Build & Publish APK to GitHub Release
+
+on:
+  push:
+    tags:
+      - 'v*' # Triggers automatically when you push a tag like v1.1.0
+  workflow_dispatch: # Allows manual trigger from GitHub Actions tab
+    inputs:
+      version:
+        description: 'Release Tag (e.g. v1.1.0)'
+        required: false
+        default: 'v1.1.0'
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: ⬇️ Checkout repository
+        uses: actions/checkout@v4
+
+      - name: 🟢 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: 📦 Install dependencies
+        run: npm ci
+
+      - name: 🚀 Setup Expo & EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: 🔨 Trigger & Wait for EAS Cloud APK Build
+        run: |
+          eas build --platform android --profile preview --non-interactive --wait
+
+      - name: 📥 Download Built APK from Expo
+        run: |
+          APK_URL=$(eas build:list --json --limit=1 --platform=android | jq -r '.[0].artifacts.buildUrl')
+          echo "Downloading APK from: $APK_URL"
+          curl -L -o Holy-Bible-KJV.apk "$APK_URL"
+
+      - name: 🚀 Create GitHub Release & Upload APK
+        uses: softprops/action-gh-release@v2
+        with:
+          files: Holy-Bible-KJV.apk
+          name: Release ${{ github.event.inputs.version || github.ref_name }}
+          tag_name: ${{ github.event.inputs.version || github.ref_name }}
+          draft: false
+          prerelease: false
+          generate_release_notes: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
