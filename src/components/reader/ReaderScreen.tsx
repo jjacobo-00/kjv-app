@@ -53,6 +53,8 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
   const [wordStudyVisible, setWordStudyVisible] = useState(false);
 
   const flashListRef = useRef<any>(null);
+  const audioResumeIndex = useRef<number>(0);
+  const isAudioPlayingRef = useRef<boolean>(false);
 
   // Load Initial Books & Dictionary
   useEffect(() => {
@@ -82,6 +84,10 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
   useEffect(() => {
     let isMounted = true;
     async function loadVerses() {
+      Speech.stop();
+      isAudioPlayingRef.current = false;
+      audioResumeIndex.current = 0;
+      setAudioState(false, null);
       setLoading(true);
       setActiveTooltipWord(null);
       setSelectedVerse(null);
@@ -100,43 +106,100 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
     loadVerses();
     return () => {
       isMounted = false;
+      Speech.stop();
     };
   }, [currentBookId, currentChapter]);
 
-  // Handle Speech / Audio TTS with deep male voice
-  const handleToggleAudio = useCallback(() => {
-    if (isAudioPlaying) {
-      Speech.stop();
-      setAudioState(false, null);
-    } else {
+  // Continuous speech playback starting from a specific index
+  const startSpeakingFromIndex = useCallback(
+    (startIndex: number) => {
       if (verses.length === 0) return;
-      setAudioState(true, 0);
+      Speech.stop();
+      isAudioPlayingRef.current = true;
 
-      // Read verse by verse
-      let index = 0;
-      const speakNext = () => {
-        if (index >= verses.length) {
+      const speakNext = (idx: number) => {
+        if (!isAudioPlayingRef.current || idx >= verses.length) {
+          isAudioPlayingRef.current = false;
           setAudioState(false, null);
+          audioResumeIndex.current = 0;
           return;
         }
-        setAudioState(true, index);
-        const v = verses[index];
+
+        audioResumeIndex.current = idx;
+        setAudioState(true, idx);
+
+        // Auto-scroll to follow along with the reading
+        if (flashListRef.current) {
+          try {
+            flashListRef.current.scrollToIndex({
+              index: idx,
+              animated: true,
+              viewPosition: 0.3,
+            });
+          } catch {
+            // Ignore layout measurement race conditions
+          }
+        }
+
+        const v = verses[idx];
         speakMaleVoice(`Verse ${v.verse}. ${v.text}`, {
           rate: 0.88,
           pitch: 0.86,
           onDone: () => {
-            index++;
-            speakNext();
+            if (isAudioPlayingRef.current) {
+              speakNext(idx + 1);
+            }
           },
           onStopped: () => {
+            isAudioPlayingRef.current = false;
+            setAudioState(false, null);
+          },
+          onError: () => {
+            isAudioPlayingRef.current = false;
             setAudioState(false, null);
           },
         });
       };
 
-      speakNext();
+      speakNext(startIndex);
+    },
+    [verses, setAudioState]
+  );
+
+  // Handle Speech / Audio TTS with resume support
+  const handleToggleAudio = useCallback(() => {
+    if (isAudioPlaying) {
+      isAudioPlayingRef.current = false;
+      Speech.stop();
+      setAudioState(false, null);
+    } else {
+      if (verses.length === 0) return;
+      // If a verse is currently selected, start from that verse; otherwise resume where paused
+      let startIdx = audioResumeIndex.current;
+      if (selectedVerse !== null) {
+        const selIdx = verses.findIndex((v) => v.verse === selectedVerse);
+        if (selIdx !== -1) {
+          startIdx = selIdx;
+        }
+      }
+      if (startIdx >= verses.length || startIdx < 0) {
+        startIdx = 0;
+      }
+      startSpeakingFromIndex(startIdx);
     }
-  }, [isAudioPlaying, verses, setAudioState]);
+  }, [isAudioPlaying, verses, selectedVerse, setAudioState, startSpeakingFromIndex]);
+
+  // Handle play from a specific verse selected in VerseActionBar
+  const handlePlayFromVerse = useCallback(
+    (verseNum: number) => {
+      setSelectedVerse(null);
+      const vIdx = verses.findIndex((v) => v.verse === verseNum);
+      if (vIdx !== -1) {
+        startSpeakingFromIndex(vIdx);
+      }
+    },
+    [verses, setSelectedVerse, startSpeakingFromIndex]
+  );
 
   // Auto-scroll when verse is selected
   useEffect(() => {
@@ -290,6 +353,7 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
           selectedVerse={activeSelectedVerseObject}
           bookName={currentBookName}
           onOpenWordStudy={() => setWordStudyVisible(true)}
+          onPlayFromVerse={handlePlayFromVerse}
           onClose={() => setSelectedVerse(null)}
         />
       ) : null}

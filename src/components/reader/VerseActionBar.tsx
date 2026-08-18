@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Share } from 'react-native';
-import { Bookmark, BookmarkCheck, Copy, Share2, Sparkles, X } from 'lucide-react-native';
+import { Bookmark, BookmarkCheck, Copy, Share2, Sparkles, X, Volume2 } from 'lucide-react-native';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useUserDataStore } from '../../store/useUserDataStore';
 import { Verse } from '../../types';
@@ -9,6 +9,7 @@ interface Props {
   selectedVerse: Verse;
   bookName: string;
   onOpenWordStudy?: () => void;
+  onPlayFromVerse?: (verseNum: number) => void;
   onClose: () => void;
 }
 
@@ -23,7 +24,7 @@ const HIGHLIGHT_OPTIONS: Array<{
   { colorKey: 'purple', circleColor: '#C084FC' },
 ];
 
-export const VerseActionBar: React.FC<Props> = ({ selectedVerse, bookName, onOpenWordStudy, onClose }) => {
+export const VerseActionBar: React.FC<Props> = ({ selectedVerse, bookName, onOpenWordStudy, onPlayFromVerse, onClose }) => {
   const { palette } = useThemeStore();
   const { highlights, bookmarks, toggleHighlight, addBookmark, removeBookmark } = useUserDataStore();
 
@@ -112,14 +113,25 @@ export const VerseActionBar: React.FC<Props> = ({ selectedVerse, bookName, onOpe
         </View>
 
         <View style={styles.btnGroup}>
-          {onOpenWordStudy ? (
+          {onPlayFromVerse ? (
             <TouchableOpacity
               style={[styles.actionBtn, { backgroundColor: palette.accentSubtle }]}
+              onPress={() => onPlayFromVerse(selectedVerse.verse)}
+              accessibilityRole="button"
+              accessibilityLabel={`Listen from verse ${selectedVerse.verse}`}
+            >
+              <Volume2 size={18} color={palette.accent} />
+            </TouchableOpacity>
+          ) : null}
+
+          {onOpenWordStudy ? (
+            <TouchableOpacity
+              style={[styles.actionBtn, { backgroundColor: palette.surface }]}
               onPress={onOpenWordStudy}
               accessibilityRole="button"
               accessibilityLabel="Word Study & Definitions"
             >
-              <Sparkles size={18} color={palette.accent} />
+              <Sparkles size={18} color={palette.textPrimary} />
             </TouchableOpacity>
           ) : null}
 
