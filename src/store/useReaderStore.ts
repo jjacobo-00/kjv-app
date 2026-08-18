@@ -39,6 +39,7 @@ interface ReaderState {
   increaseFontSize: () => void;
   decreaseFontSize: () => void;
   setFontSize: (size: number) => void;
+  setLineHeightMultiplier: (multiplier: number) => void;
   setFontFamily: (family: FontFamily) => void;
   setShowRedLetters: (show: boolean) => void;
   setAudioState: (isPlaying: boolean, verseIndex?: number | null) => void;
@@ -169,6 +170,10 @@ export const useReaderStore = create<ReaderState>()(
         set({ fontSize: Math.max(MIN_FONT_SIZE, Math.min(MAX_FONT_SIZE, size)) });
       },
 
+      setLineHeightMultiplier: (lineHeightMultiplier: number) => {
+        set({ lineHeightMultiplier: Math.max(1.0, Math.min(2.5, lineHeightMultiplier)) });
+      },
+
       setFontFamily: (fontFamily: FontFamily) => {
         set({ fontFamily });
       },
@@ -196,6 +201,20 @@ export const useReaderStore = create<ReaderState>()(
     {
       name: 'kjv-reader-storage',
       storage: createJSONStorage(() => AsyncStorage),
+      partialize: (state) => ({
+        currentBookId: state.currentBookId,
+        currentBookName: state.currentBookName,
+        currentChapter: state.currentChapter,
+        totalChapters: state.totalChapters,
+        lastRead: state.lastRead,
+        fontSize: state.fontSize,
+        lineHeightMultiplier: state.lineHeightMultiplier,
+        fontFamily: state.fontFamily,
+        showRedLetters: state.showRedLetters,
+        audioPitch: state.audioPitch,
+        audioRate: state.audioRate,
+        selectedVoiceId: state.selectedVoiceId,
+      }),
     }
   )
 );

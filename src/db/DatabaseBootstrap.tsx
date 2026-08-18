@@ -31,9 +31,10 @@ export const DatabaseBootstrap: React.FC<Props> = ({ children }) => {
         await FileSystem.makeDirectoryAsync(dbDir, { intermediates: true });
       }
 
-      // 2. Check if database file already exists and is not empty
+      // 2. Check if database file already exists and is valid (>1MB)
       const fileInfo = await FileSystem.getInfoAsync(dbPath);
-      if (!fileInfo.exists || (fileInfo.size && fileInfo.size < 1000000)) {
+      const isInvalidDb = !fileInfo.exists || !fileInfo.size || fileInfo.size < 1_000_000;
+      if (isInvalidDb) {
         setStatusText('Unpacking 31,100 verses & dictionary...');
         const dbAsset = Asset.fromModule(require('../../assets/databases/kjv.db'));
         await dbAsset.downloadAsync();

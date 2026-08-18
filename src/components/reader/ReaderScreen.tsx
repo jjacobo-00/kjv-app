@@ -55,6 +55,7 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
   const flashListRef = useRef<any>(null);
   const audioResumeIndex = useRef<number>(0);
   const isAudioPlayingRef = useRef<boolean>(false);
+  const playbackSessionIdRef = useRef<number>(0);
 
   // Load Initial Books & Dictionary
   useEffect(() => {
@@ -86,6 +87,7 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
     async function loadVerses() {
       Speech.stop();
       isAudioPlayingRef.current = false;
+      playbackSessionIdRef.current++;
       audioResumeIndex.current = 0;
       setAudioState(false, null);
       setLoading(true);
@@ -106,6 +108,8 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
     loadVerses();
     return () => {
       isMounted = false;
+      isAudioPlayingRef.current = false;
+      playbackSessionIdRef.current++;
       Speech.stop();
     };
   }, [currentBookId, currentChapter]);
@@ -116,12 +120,15 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
       if (verses.length === 0) return;
       Speech.stop();
       isAudioPlayingRef.current = true;
+      const currentSessionId = ++playbackSessionIdRef.current;
 
       const speakNext = (idx: number) => {
-        if (!isAudioPlayingRef.current || idx >= verses.length) {
-          isAudioPlayingRef.current = false;
-          setAudioState(false, null);
-          audioResumeIndex.current = 0;
+        if (!isAudioPlayingRef.current || playbackSessionIdRef.current !== currentSessionId || idx >= verses.length) {
+          if (playbackSessionIdRef.current === currentSessionId) {
+            isAudioPlayingRef.current = false;
+            setAudioState(false, null);
+            if (idx >= verses.length) audioResumeIndex.current = 0;
+          }
           return;
         }
 
@@ -142,21 +149,26 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
         }
 
         const v = verses[idx];
+        const { audioRate, audioPitch } = useReaderStore.getState();
         speakMaleVoice(`Verse ${v.verse}. ${v.text}`, {
-          rate: 0.88,
-          pitch: 0.86,
+          rate: audioRate,
+          pitch: audioPitch,
           onDone: () => {
-            if (isAudioPlayingRef.current) {
+            if (isAudioPlayingRef.current && playbackSessionIdRef.current === currentSessionId) {
               speakNext(idx + 1);
             }
           },
           onStopped: () => {
-            isAudioPlayingRef.current = false;
-            setAudioState(false, null);
+            if (playbackSessionIdRef.current === currentSessionId) {
+              isAudioPlayingRef.current = false;
+              setAudioState(false, null);
+            }
           },
           onError: () => {
-            isAudioPlayingRef.current = false;
-            setAudioState(false, null);
+            if (playbackSessionIdRef.current === currentSessionId) {
+              isAudioPlayingRef.current = false;
+              setAudioState(false, null);
+            }
           },
         });
       };

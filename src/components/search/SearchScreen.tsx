@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, TextInput, FlatList, TouchableOpacity, ActivityIndicator, Keyboard, ScrollView } from 'react-native';
 import { Search, X, Compass, ExternalLink, ArrowRight, BookOpen, Sparkles, Filter, BookText, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useSQLiteContext } from 'expo-sqlite';
@@ -110,27 +110,41 @@ export const SearchScreen: React.FC<Props> = ({
     }
   }, [activeBook?.id, parsedRef?.chapter, parsedRef?.isBookOnly, selectedBookOverride]);
 
+  const searchRequestIdRef = useRef(0);
+  const [searchTestament, setSearchTestament] = useState<'ALL' | 'OT' | 'NT'>('ALL');
+
   const performSearch = useCallback(
-    async (text: string, offset: number = 0, isAppend: boolean = false) => {
+    async (text: string, offset: number = 0, isAppend: boolean = false, testamentScope: 'ALL' | 'OT' | 'NT' = searchTestament) => {
       if (!text || text.trim().length < 2) {
         setSearchResults([]);
         return;
       }
+      const requestId = ++searchRequestIdRef.current;
       setLoading(true);
       try {
-        const results = await searchFTS(db, text, undefined, 40, offset);
-        if (isAppend) {
-          setSearchResults((prev) => [...prev, ...results]);
-        } else {
-          setSearchResults(results);
+        const results = await searchFTS(
+          db,
+          text,
+          testamentScope === 'ALL' ? undefined : testamentScope,
+          40,
+          offset
+        );
+        if (searchRequestIdRef.current === requestId) {
+          if (isAppend) {
+            setSearchResults((prev) => [...prev, ...results]);
+          } else {
+            setSearchResults(results);
+          }
         }
       } catch (err) {
         console.error('Search error:', err);
       } finally {
-        setLoading(false);
+        if (searchRequestIdRef.current === requestId) {
+          setLoading(false);
+        }
       }
     },
-    [db]
+    [db, searchTestament]
   );
 
   // Debounced search for keyword queries
@@ -139,7 +153,7 @@ export const SearchScreen: React.FC<Props> = ({
       if (query.trim().length >= 2) {
         if (!activeBook || showKeywordFallback) {
           setSearchOffset(0);
-          performSearch(query, 0, false);
+          performSearch(query, 0, false, searchTestament);
         }
       } else {
         setSearchResults([]);
@@ -147,7 +161,7 @@ export const SearchScreen: React.FC<Props> = ({
     }, 200);
 
     return () => clearTimeout(handler);
-  }, [query, activeBook, showKeywordFallback, performSearch]);
+  }, [query, activeBook, showKeywordFallback, searchTestament, performSearch]);
 
   const handleSelectTopic = async (topic: Topic) => {
     setActiveTopic(topic);
@@ -610,6 +624,58 @@ export const SearchScreen: React.FC<Props> = ({
         />
       ) : null}
 
+      {/* 1-character helper empty state when typing */}
+      {query.trim().length === 1 && !activeBook && !loading ? (
+        <View style={styles.emptyState}>
+          <Search size={36} color={palette.textMuted} style={{ marginBottom: 12 }} />
+          <Text style={[styles.emptyTitle, { color: palette.textPrimary }]}>Keep typing...</Text>
+          <Text style={[styles.emptySubtitle, { color: palette.textSecondary, textAlign: 'center', paddingHorizontal: 32 }]}>
+            Type at least 2 characters to search scripture text, or type a book name (e.g. "Genesis", "Rom")
+          </Text>
+        </View>
+      ) : null}
+
+      {/* Scope Filter Pills for FTS Keyword Search */}
+      {((!activeBook && query.trim().length >= 2) || (activeBook && showKeywordFallback)) ? (
+        <View style={styles.scopeFilterRow}>
+          {(['ALL', 'OT', 'NT'] as const).map((scope) => {
+            const isSelected = searchTestament === scope;
+            const scopeLabel = scope === 'ALL' ? 'Entire Bible' : scope === 'OT' ? 'Old Testament' : 'New Testament';
+            return (
+              <TouchableOpacity
+                key={scope}
+                onPress={() => {
+                  setSearchTestament(scope);
+                  setSearchOffset(0);
+                  performSearch(query, 0, false, scope);
+                }}
+                style={[
+                  styles.scopePill,
+                  {
+                    backgroundColor: isSelected ? palette.accent : palette.surface,
+                    borderColor: isSelected ? palette.accent : palette.border,
+                  },
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={`Search scope: ${scopeLabel}`}
+              >
+                <Text
+                  style={[
+                    styles.scopePillText,
+                    {
+                      color: isSelected ? palette.accentForeground : palette.textPrimary,
+                      fontWeight: isSelected ? '700' : '500',
+                    },
+                  ]}
+                >
+                  {scopeLabel}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      ) : null}
+
       {/* Mode B: FTS Keyword Search Results List */}
       {((!activeBook && query.trim().length >= 2) || (activeBook && showKeywordFallback)) && !loading ? (
         <FlatList
@@ -624,7 +690,7 @@ export const SearchScreen: React.FC<Props> = ({
                 onPress={() => {
                   const newOffset = searchOffset + 40;
                   setSearchOffset(newOffset);
-                  performSearch(query, newOffset, true);
+                  performSearch(query, newOffset, true, searchTestament);
                 }}
               >
                 <Text style={{ color: palette.accent, fontWeight: '600' }}>Load More</Text>
@@ -976,6 +1042,23 @@ const styles = StyleSheet.create({
   emptySubtitle: {
     fontSize: 13,
     marginTop: 4,
+  },
+  scopeFilterRow: {
+    flexDirection: 'row',
+    paddingHorizontal: 16,
+    marginBottom: 10,
+    gap: 8,
+  },
+  scopePill: {
+    flex: 1,
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  scopePillText: {
+    fontSize: 12,
   },
   loadMoreBtn: {
     padding: 14,

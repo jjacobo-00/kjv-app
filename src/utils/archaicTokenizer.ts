@@ -6,6 +6,25 @@ export interface TextToken {
   definition?: ArchaicWord;
 }
 
+// Cached pre-compiled multi-word regexes per dictionary reference
+let cachedDictRef: Record<string, ArchaicWord> | null = null;
+let cachedCompiledPhrases: Array<{ phraseKey: string; regex: RegExp }> = [];
+
+function getCompiledPhrases(dictionary: Record<string, ArchaicWord>): Array<{ phraseKey: string; regex: RegExp }> {
+  if (cachedDictRef === dictionary) {
+    return cachedCompiledPhrases;
+  }
+  cachedDictRef = dictionary;
+  cachedCompiledPhrases = Object.keys(dictionary)
+    .filter((k) => k.includes(' '))
+    .sort((a, b) => b.length - a.length)
+    .map((phrase) => ({
+      phraseKey: phrase.toLowerCase(),
+      regex: new RegExp('^(' + phrase.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&') + ')\\b', 'i'),
+    }));
+  return cachedCompiledPhrases;
+}
+
 /**
  * Tokenizes verse text into plain text chunks and interactive archaic word & phrase tokens.
  * Fast multi-word phrase matching + single-word tokenization with zero backtracking lag.
@@ -19,11 +38,7 @@ export function tokenizeVerseText(
     return [{ text: verseText, isArchaic: false }];
   }
 
-  // Find all multi-word keys in dictionary (e.g. "keeper of sheep", "tiller of the ground", "give up the ghost")
-  const multiWordKeys = Object.keys(dictionary)
-    .filter((k) => k.includes(' '))
-    .sort((a, b) => b.length - a.length);
-
+  const compiledPhrases = getCompiledPhrases(dictionary);
   const tokens: TextToken[] = [];
   let remaining = verseText;
 
@@ -31,14 +46,14 @@ export function tokenizeVerseText(
     let matchedMultiWord = false;
 
     // Check if remaining text starts with any multi-word phrase (case-insensitive)
-    for (const phrase of multiWordKeys) {
-      const regex = new RegExp('^(' + phrase.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&') + ')\\b', 'i');
-      const match = remaining.match(regex);
+    for (let i = 0; i < compiledPhrases.length; i++) {
+      const item = compiledPhrases[i];
+      const match = remaining.match(item.regex);
       if (match) {
         tokens.push({
           text: match[0],
           isArchaic: true,
-          definition: dictionary[phrase.toLowerCase()],
+          definition: dictionary[item.phraseKey],
         });
         remaining = remaining.substring(match[0].length);
         matchedMultiWord = true;

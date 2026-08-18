@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, Modal, StyleSheet, FlatList, TextInput, ScrollView } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { X, Search } from 'lucide-react-native';
 import { useThemeStore } from '../../store/useThemeStore';
 import { Book, Testament } from '../../types';
@@ -41,7 +42,7 @@ export const BookPickerModal: React.FC<Props> = ({
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <View style={[styles.container, { backgroundColor: palette.background }]}>
+      <SafeAreaView style={[styles.container, { backgroundColor: palette.background }]} edges={['top', 'bottom']}>
         {/* Header */}
         <View style={[styles.header, { borderBottomColor: palette.border }]}>
           <Text style={[styles.title, { color: palette.textPrimary }]}>Choose Passage</Text>
@@ -190,7 +191,7 @@ export const BookPickerModal: React.FC<Props> = ({
             </ScrollView>
           </View>
         </View>
-      </View>
+      </SafeAreaView>
     </Modal>
   );
 };
@@ -198,7 +199,6 @@ export const BookPickerModal: React.FC<Props> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    paddingTop: 48,
   },
   header: {
     height: 52,

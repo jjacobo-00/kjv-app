@@ -28,6 +28,8 @@ export const TypographyModal: React.FC<Props> = ({ visible, onClose }) => {
     fontSize,
     increaseFontSize,
     decreaseFontSize,
+    lineHeightMultiplier,
+    setLineHeightMultiplier,
     fontFamily,
     setFontFamily,
     showRedLetters,
@@ -183,7 +185,8 @@ export const TypographyModal: React.FC<Props> = ({ visible, onClose }) => {
                 <View style={[styles.stepperContainer, { backgroundColor: palette.surface, borderColor: palette.border }]}>
                   <TouchableOpacity
                     onPress={decreaseFontSize}
-                    style={styles.stepperBtn}
+                    disabled={fontSize <= 14}
+                    style={[styles.stepperBtn, { opacity: fontSize <= 14 ? 0.35 : 1 }]}
                     accessibilityLabel="Decrease font size"
                   >
                     <Minus size={20} color={palette.textPrimary} />
@@ -195,8 +198,35 @@ export const TypographyModal: React.FC<Props> = ({ visible, onClose }) => {
 
                   <TouchableOpacity
                     onPress={increaseFontSize}
-                    style={styles.stepperBtn}
+                    disabled={fontSize >= 32}
+                    style={[styles.stepperBtn, { opacity: fontSize >= 32 ? 0.35 : 1 }]}
                     accessibilityLabel="Increase font size"
+                  >
+                    <Plus size={20} color={palette.textPrimary} />
+                  </TouchableOpacity>
+                </View>
+
+                {/* Line Spacing Adjuster */}
+                <Text style={[styles.sectionTitle, { color: palette.textSecondary, marginTop: 16 }]}>LINE SPACING</Text>
+                <View style={[styles.stepperContainer, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+                  <TouchableOpacity
+                    onPress={() => setLineHeightMultiplier(Math.max(1.2, Math.round((lineHeightMultiplier - 0.1) * 10) / 10))}
+                    disabled={lineHeightMultiplier <= 1.2}
+                    style={[styles.stepperBtn, { opacity: lineHeightMultiplier <= 1.2 ? 0.35 : 1 }]}
+                    accessibilityLabel="Decrease line spacing"
+                  >
+                    <Minus size={20} color={palette.textPrimary} />
+                  </TouchableOpacity>
+
+                  <View style={styles.sizeIndicator}>
+                    <Text style={[styles.sizeNumber, { color: palette.textPrimary }]}>{lineHeightMultiplier.toFixed(1)}x</Text>
+                  </View>
+
+                  <TouchableOpacity
+                    onPress={() => setLineHeightMultiplier(Math.min(2.2, Math.round((lineHeightMultiplier + 0.1) * 10) / 10))}
+                    disabled={lineHeightMultiplier >= 2.2}
+                    style={[styles.stepperBtn, { opacity: lineHeightMultiplier >= 2.2 ? 0.35 : 1 }]}
+                    accessibilityLabel="Increase line spacing"
                   >
                     <Plus size={20} color={palette.textPrimary} />
                   </TouchableOpacity>

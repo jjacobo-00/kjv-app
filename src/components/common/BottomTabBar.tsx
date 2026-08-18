@@ -1,5 +1,7 @@
 import React from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
 import { BookOpen, Search, Bookmark, Home } from 'lucide-react-native';
 import { ActiveTab } from '../../types';
 import { useThemeStore } from '../../store/useThemeStore';
@@ -11,6 +13,8 @@ interface Props {
 
 export const BottomTabBar: React.FC<Props> = ({ activeTab, onSelectTab }) => {
   const { palette } = useThemeStore();
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, 8);
 
   const tabs: Array<{ id: ActiveTab; label: string; icon: React.ComponentType<{ size?: number; color?: string }> }> = [
     { id: 'home', label: 'Home', icon: Home },
@@ -26,6 +30,8 @@ export const BottomTabBar: React.FC<Props> = ({ activeTab, onSelectTab }) => {
         {
           backgroundColor: palette.tabBarBackground,
           borderTopColor: palette.tabBarBorder,
+          paddingBottom: bottomPadding,
+          height: 54 + bottomPadding,
         },
       ]}
     >
@@ -39,7 +45,10 @@ export const BottomTabBar: React.FC<Props> = ({ activeTab, onSelectTab }) => {
             key={tab.id}
             activeOpacity={0.7}
             style={styles.tabButton}
-            onPress={() => onSelectTab(tab.id)}
+            onPress={() => {
+              try { Haptics.selectionAsync(); } catch {}
+              onSelectTab(tab.id);
+            }}
             accessibilityRole="tab"
             accessibilityState={{ selected: isActive }}
             accessibilityLabel={tab.label}
@@ -66,8 +75,6 @@ export const BottomTabBar: React.FC<Props> = ({ activeTab, onSelectTab }) => {
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    height: Platform.OS === 'ios' ? 84 : 68,
-    paddingBottom: Platform.OS === 'ios' ? 22 : 8,
     paddingTop: 8,
     borderTopWidth: 1,
     elevation: 8,

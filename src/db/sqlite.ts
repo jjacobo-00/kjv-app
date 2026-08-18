@@ -179,9 +179,17 @@ export async function searchFTS(
   limit: number = 40,
   offset: number = 0
 ): Promise<SearchResult[]> {
-  const cleaned = query.trim().replace(/['"*]/g, '');
-  if (!cleaned || cleaned.length === 0) return [];
-  const sanitized = cleaned + '*';
+  const rawTokens = query.trim().split(/\s+/).filter(Boolean);
+  if (rawTokens.length === 0) return [];
+
+  // Wrap tokens in quotes to prevent FTS5 syntax crashes on boolean operators (AND, OR, NOT) or punctuation
+  const sanitizedTokens = rawTokens
+    .map((t) => t.replace(/["*]/g, '').trim())
+    .filter((t) => t.length > 0)
+    .map((t) => `"${t}"*`);
+
+  if (sanitizedTokens.length === 0) return [];
+  const ftsQuery = sanitizedTokens.join(' ');
 
   try {
     let sql = `
@@ -199,7 +207,7 @@ export async function searchFTS(
       WHERE fts_verses MATCH ?
     `;
 
-    const params: (string | number)[] = [sanitized];
+    const params: (string | number)[] = [ftsQuery];
 
     if (testament) {
       sql += ' AND b.testament = ?';

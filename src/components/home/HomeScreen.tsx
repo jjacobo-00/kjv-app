@@ -166,17 +166,54 @@ export const HomeScreen: React.FC<Props> = ({ onNavigateTab }) => {
           accessibilityHint="Navigates to the reader screen to continue where you left off"
         >
           <View style={styles.continueLeft}>
-            <View style={styles.continueIconWrapper}>
-              <BookOpen size={24} color="#FFFFFF" />
+            <View style={[styles.continueIconWrapper, { backgroundColor: 'rgba(0,0,0,0.15)' }]}>
+              <BookOpen size={24} color={palette.accentForeground} />
             </View>
             <View>
-              <Text style={styles.continueTitle}>{(!lastRead || !lastRead.bookName) ? 'Start Reading' : 'Continue Reading'}</Text>
-              <Text style={styles.continueSubtitle}>
+              <Text style={[styles.continueTitle, { color: palette.accentForeground }]}>
+                {(!lastRead || !lastRead.bookName) ? 'Start Reading' : 'Continue Reading'}
+              </Text>
+              <Text style={[styles.continueSubtitle, { color: palette.accentForeground, opacity: 0.9 }]}>
                 {(!lastRead || !lastRead.bookName) ? 'Genesis Chapter 1' : `${lastRead.bookName} Chapter ${lastRead.chapter}`}
               </Text>
             </View>
           </View>
-          <ArrowRight size={20} color="#FFFFFF" />
+          <ArrowRight size={20} color={palette.accentForeground} />
+        </TouchableOpacity>
+
+        {/* Daily Proverb of the Day (Day 1-31 matches Proverbs 1-31) */}
+        <TouchableOpacity
+          activeOpacity={0.85}
+          onPress={() => {
+            const dayOfMonth = new Date().getDate();
+            setBookAndChapter(20, 'Proverbs', dayOfMonth, 1, 31);
+            onNavigateTab('read');
+          }}
+          style={[
+            styles.proverbCard,
+            {
+              backgroundColor: palette.surface,
+              borderColor: palette.border,
+            },
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel={`Read Proverbs chapter ${new Date().getDate()} for today`}
+        >
+          <View style={styles.proverbLeft}>
+            <View style={[styles.proverbIconBadge, { backgroundColor: palette.accentSubtle }]}>
+              <Sparkles size={18} color={palette.accent} />
+            </View>
+            <View>
+              <Text style={[styles.proverbBadgeText, { color: palette.accent }]}>DAILY WISDOM</Text>
+              <Text style={[styles.proverbTitle, { color: palette.textPrimary }]}>
+                Proverbs Chapter {new Date().getDate()}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.proverbRight}>
+            <Text style={[styles.proverbActionText, { color: palette.accent }]}>Read</Text>
+            <ArrowRight size={14} color={palette.accent} style={{ marginLeft: 4 }} />
+          </View>
         </TouchableOpacity>
 
         {/* Streak & Chapters Tracker */}
@@ -190,7 +227,7 @@ export const HomeScreen: React.FC<Props> = ({ onNavigateTab }) => {
               },
             ]}
           >
-            <View style={[styles.statIconBadge, { backgroundColor: '#FEE2E2' }]}>
+            <View style={[styles.statIconBadge, { backgroundColor: 'rgba(239, 68, 68, 0.15)' }]}>
               <Flame size={20} color="#EF4444" />
             </View>
             <View style={styles.statInfo}>
@@ -435,9 +472,47 @@ const styles = StyleSheet.create({
     opacity: 0.9,
   },
   continueSubtitle: {
-    color: '#FFFFFF',
     fontSize: 18,
     fontWeight: '800',
+  },
+  proverbCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 16,
+  },
+  proverbLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  proverbIconBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  proverbBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  proverbTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    marginTop: 1,
+  },
+  proverbRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  proverbActionText: {
+    fontSize: 13,
+    fontWeight: '700',
   },
   statsRow: {
     flexDirection: 'row',

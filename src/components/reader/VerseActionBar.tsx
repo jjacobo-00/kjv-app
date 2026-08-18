@@ -1,6 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Share } from 'react-native';
-import { Bookmark, BookmarkCheck, Copy, Share2, Sparkles, X, Volume2 } from 'lucide-react-native';
+import * as Clipboard from 'expo-clipboard';
+import * as Haptics from 'expo-haptics';
+import { Bookmark, BookmarkCheck, Copy, Share2, Sparkles, X, Volume2, Check } from 'lucide-react-native';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useUserDataStore } from '../../store/useUserDataStore';
 import { Verse } from '../../types';
@@ -27,19 +29,25 @@ const HIGHLIGHT_OPTIONS: Array<{
 export const VerseActionBar: React.FC<Props> = ({ selectedVerse, bookName, onOpenWordStudy, onPlayFromVerse, onClose }) => {
   const { palette } = useThemeStore();
   const { highlights, bookmarks, toggleHighlight, addBookmark, removeBookmark } = useUserDataStore();
+  const [copied, setCopied] = useState(false);
 
   const currentHighlight = highlights[selectedVerse.id];
   const existingBookmark = bookmarks.find((b) => b.verseId === selectedVerse.id);
 
-  const handleCopy = () => {
+  const handleCopy = async () => {
+    try {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch {}
     const citation = `${bookName} ${selectedVerse.chapter}:${selectedVerse.verse} - "${selectedVerse.text}" (KJV)`;
-    // In mobile apps, Share / Clipboard can be called:
-    Share.share({
-      message: citation,
-    });
+    await Clipboard.setStringAsync(citation);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
   };
 
   const handleShare = () => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch {}
     const citation = `${bookName} ${selectedVerse.chapter}:${selectedVerse.verse}\n\n"${selectedVerse.text}"\n\n— King James Bible (KJV)`;
     Share.share({
       message: citation,
@@ -48,6 +56,9 @@ export const VerseActionBar: React.FC<Props> = ({ selectedVerse, bookName, onOpe
   };
 
   const handleToggleBookmark = () => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch {}
     if (existingBookmark) {
       removeBookmark(existingBookmark.id);
     } else {
@@ -62,6 +73,21 @@ export const VerseActionBar: React.FC<Props> = ({ selectedVerse, bookName, onOpe
     }
   };
 
+  const handleHighlight = (colorKey: 'yellow' | 'green' | 'blue' | 'pink' | 'purple') => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch {}
+    toggleHighlight(
+      selectedVerse.id,
+      selectedVerse.bookId,
+      bookName,
+      selectedVerse.chapter,
+      selectedVerse.verse,
+      selectedVerse.text,
+      colorKey
+    );
+  };
+
   return (
     <View
       style={[
@@ -72,100 +98,117 @@ export const VerseActionBar: React.FC<Props> = ({ selectedVerse, bookName, onOpe
         },
       ]}
     >
+      {/* Header Row */}
       <View style={styles.headerRow}>
         <Text style={[styles.title, { color: palette.textPrimary }]}>
           {bookName} {selectedVerse.chapter}:{selectedVerse.verse}
         </Text>
-        <TouchableOpacity onPress={onClose} style={styles.closeBtn} accessibilityLabel="Close verse action menu">
+        {copied && (
+          <View style={[styles.copiedBadge, { backgroundColor: palette.accentSubtle }]}>
+            <Check size={12} color={palette.accent} style={{ marginRight: 4 }} />
+            <Text style={[styles.copiedText, { color: palette.accent }]}>Copied to clipboard</Text>
+          </View>
+        )}
+        <TouchableOpacity
+          onPress={onClose}
+          style={styles.closeBtn}
+          accessibilityLabel="Close verse action menu"
+          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+        >
           <X size={18} color={palette.textSecondary} />
         </TouchableOpacity>
       </View>
 
-      {/* Color Highlights */}
-      <View style={styles.actionsRow}>
+      {/* Row 1: Highlight Color Palette */}
+      <View style={[styles.highlightRow, { borderBottomColor: palette.borderSubtle }]}>
+        <Text style={[styles.sectionLabel, { color: palette.textSecondary }]}>HIGHLIGHT</Text>
         <View style={styles.colorPills}>
           {HIGHLIGHT_OPTIONS.map((item) => {
             const isCurrent = currentHighlight?.color === item.colorKey;
             return (
               <TouchableOpacity
                 key={item.colorKey}
-                onPress={() =>
-                  toggleHighlight(
-                    selectedVerse.id,
-                    selectedVerse.bookId,
-                    bookName,
-                    selectedVerse.chapter,
-                    selectedVerse.verse,
-                    selectedVerse.text,
-                    item.colorKey
-                  )
-                }
+                onPress={() => handleHighlight(item.colorKey)}
                 style={[
                   styles.colorCircle,
                   { backgroundColor: item.circleColor },
-                  isCurrent ? { borderWidth: 2, borderColor: palette.textPrimary, transform: [{ scale: 1.15 }] } : null,
+                  isCurrent ? { borderWidth: 2.5, borderColor: palette.textPrimary, transform: [{ scale: 1.15 }] } : null,
                 ]}
                 accessibilityLabel={`Highlight in ${item.colorKey}`}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               />
             );
           })}
         </View>
+      </View>
 
-        <View style={styles.btnGroup}>
-          {onPlayFromVerse ? (
-            <TouchableOpacity
-              style={[styles.actionBtn, { backgroundColor: palette.accentSubtle }]}
-              onPress={() => onPlayFromVerse(selectedVerse.verse)}
-              accessibilityRole="button"
-              accessibilityLabel={`Listen from verse ${selectedVerse.verse}`}
-            >
-              <Volume2 size={18} color={palette.accent} />
-            </TouchableOpacity>
-          ) : null}
-
-          {onOpenWordStudy ? (
-            <TouchableOpacity
-              style={[styles.actionBtn, { backgroundColor: palette.surface }]}
-              onPress={onOpenWordStudy}
-              accessibilityRole="button"
-              accessibilityLabel="Word Study & Definitions"
-            >
-              <Sparkles size={18} color={palette.textPrimary} />
-            </TouchableOpacity>
-          ) : null}
-
+      {/* Row 2: Action Buttons */}
+      <View style={styles.actionsRow}>
+        {onPlayFromVerse ? (
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: palette.surface }]}
-            onPress={handleToggleBookmark}
+            style={[styles.actionBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+            onPress={() => {
+              try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+              onPlayFromVerse(selectedVerse.verse);
+            }}
             accessibilityRole="button"
-            accessibilityLabel={existingBookmark ? 'Remove Bookmark' : 'Bookmark Verse'}
+            accessibilityLabel={`Listen from verse ${selectedVerse.verse}`}
           >
-            {existingBookmark ? (
-              <BookmarkCheck size={18} color={palette.accent} />
-            ) : (
-              <Bookmark size={18} color={palette.textPrimary} />
-            )}
+            <Volume2 size={17} color={palette.accent} />
+            <Text style={[styles.actionBtnLabel, { color: palette.textPrimary }]}>Listen</Text>
           </TouchableOpacity>
+        ) : null}
 
+        {onOpenWordStudy ? (
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: palette.surface }]}
-            onPress={handleCopy}
+            style={[styles.actionBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+            onPress={() => {
+              try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+              onOpenWordStudy();
+            }}
             accessibilityRole="button"
-            accessibilityLabel="Copy Verse"
+            accessibilityLabel="Word Study & Definitions"
           >
-            <Copy size={18} color={palette.textPrimary} />
+            <Sparkles size={17} color={palette.accent} />
+            <Text style={[styles.actionBtnLabel, { color: palette.textPrimary }]}>Study</Text>
           </TouchableOpacity>
+        ) : null}
 
-          <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: palette.surface }]}
-            onPress={handleShare}
-            accessibilityRole="button"
-            accessibilityLabel="Share Verse"
-          >
-            <Share2 size={18} color={palette.textPrimary} />
-          </TouchableOpacity>
-        </View>
+        <TouchableOpacity
+          style={[styles.actionBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+          onPress={handleToggleBookmark}
+          accessibilityRole="button"
+          accessibilityLabel={existingBookmark ? 'Remove Bookmark' : 'Bookmark Verse'}
+        >
+          {existingBookmark ? (
+            <BookmarkCheck size={17} color={palette.accent} />
+          ) : (
+            <Bookmark size={17} color={palette.textPrimary} />
+          )}
+          <Text style={[styles.actionBtnLabel, { color: palette.textPrimary }]}>
+            {existingBookmark ? 'Saved' : 'Bookmark'}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.actionBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+          onPress={handleCopy}
+          accessibilityRole="button"
+          accessibilityLabel="Copy Verse"
+        >
+          <Copy size={17} color={palette.textPrimary} />
+          <Text style={[styles.actionBtnLabel, { color: palette.textPrimary }]}>Copy</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.actionBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+          onPress={handleShare}
+          accessibilityRole="button"
+          accessibilityLabel="Share Verse"
+        >
+          <Share2 size={17} color={palette.textPrimary} />
+          <Text style={[styles.actionBtnLabel, { color: palette.textPrimary }]}>Share</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -175,16 +218,16 @@ const styles = StyleSheet.create({
   container: {
     position: 'absolute',
     bottom: 16,
-    left: 16,
-    right: 16,
-    borderRadius: 16,
+    left: 14,
+    right: 14,
+    borderRadius: 18,
     padding: 14,
-    borderWidth: 1,
-    elevation: 10,
+    borderWidth: 1.5,
+    elevation: 16,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
   },
   headerRow: {
     flexDirection: 'row',
@@ -194,35 +237,63 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 15,
+    fontWeight: '800',
+  },
+  copiedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+  },
+  copiedText: {
+    fontSize: 11,
     fontWeight: '700',
   },
   closeBtn: {
     padding: 4,
   },
+  highlightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: 10,
+    marginBottom: 10,
+    borderBottomWidth: 1,
+  },
+  sectionLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+  },
+  colorPills: {
+    flexDirection: 'row',
+    gap: 12,
+    alignItems: 'center',
+  },
+  colorCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+  },
   actionsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  colorPills: {
-    flexDirection: 'row',
-    gap: 8,
-    alignItems: 'center',
-  },
-  colorCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-  },
-  btnGroup: {
-    flexDirection: 'row',
-    gap: 8,
+    gap: 6,
   },
   actionBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 9,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  actionBtnLabel: {
+    fontSize: 11,
+    fontWeight: '700',
   },
 });
