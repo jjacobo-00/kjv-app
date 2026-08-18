@@ -68,20 +68,18 @@ export const VerseRow: React.FC<Props> = React.memo(
         accessibilityRole="button"
         accessibilityLabel={`Verse ${verse.verse}. ${verse.text}`}
       >
-        <Text
-          style={[
-            styles.verseNumber,
-            {
-              color: palette.accent,
-              fontSize: Math.max(12, fontSize * 0.65),
-              lineHeight: Math.round(fontSize * lineHeightMultiplier),
-            },
-          ]}
-        >
-          {verse.verse}{' '}
-        </Text>
-        {/* Note: Native text selection (selectable={true}) is not compatible with the custom archaic word tokenizer that wraps words in Text spans. This is an acceptable trade-off for the archaic dictionary features. */}
         <Text style={textStyle}>
+          <Text
+            style={[
+              styles.verseNumber,
+              {
+                color: palette.accent,
+                fontSize: Math.max(11, Math.round(fontSize * 0.72)),
+              },
+            ]}
+          >
+            {verse.verse}{'  '}
+          </Text>
           {tokens.map((token, index) => {
             if (token.isArchaic && token.definition) {
               return (
@@ -121,16 +119,12 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     alignSelf: 'stretch',
-    paddingVertical: 8,
+    paddingVertical: 7,
     paddingHorizontal: 16,
     borderRadius: 8,
-    marginVertical: 2,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'flex-start',
+    marginVertical: 1,
   },
   verseNumber: {
     fontWeight: '800',
-    marginRight: 4,
   },
 });
