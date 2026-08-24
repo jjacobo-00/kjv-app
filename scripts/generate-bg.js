@@ -1,23 +1,21 @@
-const { generateImageAsync } = require('@expo/image-utils');
-const fs = require('fs');
+const sharp = require('sharp');
 const path = require('path');
 
 async function run() {
-  const rawPngPath = path.join(__dirname, '..', 'assets', 'logo_raw.png');
-
+  const assetsDir = path.join(__dirname, '..', 'assets');
   console.log('Generating Android adaptive background (1024x1024)...');
-  const bgResult = await generateImageAsync(
-    { projectRoot: path.join(__dirname, '..') },
-    {
-      src: rawPngPath,
-      name: 'android-icon-background.png',
+  await sharp({
+    create: {
       width: 1024,
       height: 1024,
-      resizeMode: 'cover',
-      backgroundColor: '#0F172A',
-    }
-  );
-  fs.writeFileSync(path.join(__dirname, '..', 'assets', 'android-icon-background.png'), bgResult.source);
+      channels: 4,
+      background: { r: 15, g: 23, b: 42, alpha: 1 },
+    },
+  })
+    .flatten({ background: '#0F172A' })
+    .removeAlpha()
+    .png()
+    .toFile(path.join(assetsDir, 'android-icon-background.png'));
   console.log('Saved assets/android-icon-background.png');
 }
 
