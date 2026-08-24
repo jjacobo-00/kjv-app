@@ -49,6 +49,7 @@ export interface Topic {
 export interface TopicVerseReference {
   topicId: number;
   verseId: number;
+  bookId: number;
   bookName: string;
   chapter: number;
   verse: number;

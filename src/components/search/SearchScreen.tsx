@@ -455,9 +455,9 @@ export const SearchScreen: React.FC<Props> = ({
                 <TouchableOpacity
                   activeOpacity={0.85}
                   onPress={() => {
-                    const book = books.find((b) => b.name === item.bookName);
-                    if (book) {
-                      handleJumpToScripture(book.id, item.bookName, item.chapter, item.verse);
+                    const bookId = item.bookId || books.find((b) => b.name === item.bookName)?.id;
+                    if (bookId) {
+                      handleJumpToScripture(bookId, item.bookName, item.chapter, item.verse);
                     }
                   }}
                   style={[
