@@ -68,10 +68,30 @@ jobs:
       - name: ⬇️ Checkout repository
         uses: actions/checkout@v4
 
-      - name: 🍏 Select Xcode 16.1 (with iOS 18.1 Simulator SDK)
-        uses: maxim-lobanov/setup-xcode@v1
-        with:
-          xcode-version: '16.1'
+      - name: 🍏 Detect & Configure Xcode
+        run: |
+          echo "=== Available Xcode versions ==="
+          ls /Applications | grep Xcode || true
+          echo ""
+          echo "=== Current xcode-select path ==="
+          xcode-select -p
+          echo ""
+          echo "=== Xcode version ==="
+          xcodebuild -version
+          echo ""
+          echo "=== Available simulator runtimes ==="
+          xcrun simctl list runtimes || true
+
+      - name: 📥 Download iOS Simulator Platform (if needed)
+        run: |
+          # Check if any iOS runtime is available
+          if ! xcrun simctl list runtimes | grep -q "iOS"; then
+            echo "No iOS simulator runtime found. Downloading..."
+            xcodebuild -downloadPlatform iOS
+          else
+            echo "iOS simulator runtime already available:"
+            xcrun simctl list runtimes | grep "iOS"
+          fi
 
       - name: ⚙️ Initialize Xcode Components
         run: |
