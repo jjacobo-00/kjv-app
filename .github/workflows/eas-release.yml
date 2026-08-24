@@ -1,21 +1,25 @@
-name: Build & Publish APK to GitHub Release
+name: Build & Publish Multi-Platform Release (Android & iOS)
 
 on:
   push:
     tags:
-      - 'v*' # Triggers automatically when you push a tag like v1.1.0
+      - 'v*' # Triggers automatically when you push a tag like v1.2.0
   workflow_dispatch: # Allows manual trigger from GitHub Actions tab
     inputs:
       version:
-        description: 'Release Tag (e.g. v1.1.0)'
+        description: 'Release Tag (e.g. v1.2.0)'
         required: false
-        default: 'v1.1.0'
+        default: 'v1.2.0'
 
 permissions:
   contents: write
 
 jobs:
-  build-and-release:
+  # ==========================================
+  # 🤖 JOB 1: Build Android APK on Linux
+  # ==========================================
+  build-android:
+    name: 🤖 Build Android APK
     runs-on: ubuntu-latest
 
     steps:
@@ -47,10 +51,69 @@ jobs:
         run: |
           eas build --platform android --profile preview --local --output ./Holy-Bible-KJV.apk --non-interactive
 
-      - name: 🚀 Create GitHub Release & Upload APK
+      - name: 📦 Upload Android Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: ./Holy-Bible-KJV.apk
+
+  # ==========================================
+  # 🍏 JOB 2: Build iOS Simulator App on macOS
+  # ==========================================
+  build-ios:
+    name: 🍏 Build iOS Simulator App
+    runs-on: macos-14
+
+    steps:
+      - name: ⬇️ Checkout repository
+        uses: actions/checkout@v4
+
+      - name: 🟢 Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: 📦 Install dependencies
+        run: npm ci
+
+      - name: 🚀 Setup Expo & EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: 🍎 Build iOS Simulator Binary on GitHub macOS Runner (Free)
+        run: |
+          eas build --platform ios --profile preview-simulator --local --output ./Holy-Bible-KJV-iOS-Simulator.tar.gz --non-interactive
+
+      - name: 📦 Upload iOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator
+          path: ./Holy-Bible-KJV-iOS-Simulator.tar.gz
+
+  # ==========================================
+  # 🚀 JOB 3: Publish Unified GitHub Release
+  # ==========================================
+  create-release:
+    name: 🚀 Publish GitHub Release
+    needs: [build-android, build-ios]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: ⬇️ Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: ./release-assets
+          merge-multiple: true
+
+      - name: 🚀 Create GitHub Release & Upload Binaries
         uses: softprops/action-gh-release@v2
         with:
-          files: Holy-Bible-KJV.apk
+          files: |
+            ./release-assets/Holy-Bible-KJV.apk
+            ./release-assets/Holy-Bible-KJV-iOS-Simulator.tar.gz
           name: Release ${{ github.event.inputs.version || github.ref_name }}
           tag_name: ${{ github.event.inputs.version || github.ref_name }}
           draft: false

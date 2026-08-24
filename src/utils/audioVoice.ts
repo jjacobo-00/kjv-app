@@ -97,6 +97,22 @@ export async function getAvailableEnglishVoices(): Promise<VoiceOption[]> {
         label = '🧔 Australian Male Narrator';
       } else if (idLower.includes('en-in-x-cah')) {
         label = '🧔 Indian English Male Narrator';
+      } else if (idLower.includes('daniel') || nameLower.includes('daniel')) {
+        label = '👑 British Male Narrator (Daniel)';
+      } else if (idLower.includes('oliver') || nameLower.includes('oliver')) {
+        label = '🧔 British Male (Oliver)';
+      } else if (idLower.includes('george') || nameLower.includes('george')) {
+        label = '🧔 British Male (George)';
+      } else if (idLower.includes('arthur') || nameLower.includes('arthur')) {
+        label = '🧔 British Male (Arthur)';
+      } else if (idLower.includes('david') || nameLower.includes('david')) {
+        label = '🧔 American Male (David)';
+      } else if (idLower.includes('samantha') || nameLower.includes('samantha')) {
+        label = '👩 American Female (Samantha)';
+      } else if (idLower.includes('serena') || nameLower.includes('serena')) {
+        label = '👩 British Female (Serena)';
+      } else if (idLower.includes('karen') || nameLower.includes('karen')) {
+        label = '👩 Australian Female (Karen)';
       } else if (idLower.includes('en-gb-x-fis')) {
         label = '👩 British Female (Voice 1)';
       } else if (idLower.includes('en-gb-x-gba')) {
@@ -132,11 +148,16 @@ export async function getAvailableEnglishVoices(): Promise<VoiceOption[]> {
 }
 
 /**
- * Finds the default male voice identifier (prioritizing en-gb-x-gbd-network).
+ * Finds the default male voice identifier (prioritizing en-gb-x-gbd-network on Android and British/English male voices on iOS).
  */
 export async function getMaleVoiceIdentifier(): Promise<string | undefined> {
   const selectedVoiceId = useReaderStore.getState().selectedVoiceId;
-  return selectedVoiceId || PREFERRED_DEFAULT_MALE_VOICE;
+  if (selectedVoiceId) return selectedVoiceId;
+
+  if (Platform.OS === 'android') {
+    return PREFERRED_DEFAULT_MALE_VOICE;
+  }
+  return undefined; // On iOS, expo-speech automatically selects best match with language: 'en-GB'
 }
 
 /**

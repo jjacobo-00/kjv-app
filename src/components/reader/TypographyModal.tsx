@@ -474,15 +474,19 @@ export const TypographyModal: React.FC<Props> = ({ visible, onClose }) => {
                   })}
                 </View>
 
-                {/* Android 1-Tap Voice Installer Button */}
+                {/* Cross-Platform Voice Installation Helper Banner */}
                 <View style={[styles.infoBanner, { backgroundColor: palette.surface, borderColor: palette.border, marginTop: 12 }]}>
                   <Info size={16} color={palette.accent} style={{ marginRight: 8, marginTop: 2 }} />
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.infoBannerHeading, { color: palette.textPrimary }]}>
-                      Want Studio Male Voices (Google / Samsung)?
+                      {Platform.OS === 'ios'
+                        ? 'Want Enhanced Studio Voices (Apple / Siri)?'
+                        : 'Want Studio Male Voices (Google / Samsung)?'}
                     </Text>
                     <Text style={[styles.infoBannerText, { color: palette.textSecondary, marginBottom: 10 }]}>
-                      Tap the button below to open your phone's voice installer and download Google's male studio voices (Voice II / Voice IV) with one tap!
+                      {Platform.OS === 'ios'
+                        ? 'To download Apple high-fidelity voices (Daniel, Oliver, Arthur, Siri), open Settings > Accessibility > Spoken Content > Voices.'
+                        : "Tap the button below to open your phone's voice installer and download Google's male studio voices (Voice II / Voice IV) with one tap!"}
                     </Text>
                     <TouchableOpacity
                       onPress={handleOpenVoiceSettings}
@@ -495,7 +499,7 @@ export const TypographyModal: React.FC<Props> = ({ visible, onClose }) => {
                       }}
                     >
                       <Text style={{ color: palette.accentForeground, fontWeight: '700', fontSize: 12 }}>
-                        ⚙️ Open Android Voice Installer
+                        {Platform.OS === 'ios' ? '⚙️ Open System Voice Settings' : '⚙️ Open Android Voice Installer'}
                       </Text>
                     </TouchableOpacity>
                   </View>
