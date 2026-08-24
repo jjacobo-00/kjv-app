@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { View, StyleSheet, ActivityIndicator, Text, TouchableOpacity } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import * as Speech from 'expo-speech';
@@ -17,6 +17,7 @@ import { TypographyModal } from './TypographyModal';
 import { BookPickerModal } from './BookPickerModal';
 import { InlineWordTooltip } from './InlineWordTooltip';
 import { WordStudyModal } from './WordStudyModal';
+import { DevotionModal } from './DevotionModal';
 
 interface Props {
   onNavigateTab?: (tab: ActiveTab, payload?: string) => void;
@@ -39,7 +40,7 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
     speakingVerseIndex,
   } = useReaderStore();
 
-  const { highlights, recordChapterRead } = useUserDataStore();
+  const { highlights, devotions, recordChapterRead } = useUserDataStore();
 
   const [books, setBooks] = useState<Book[]>([]);
   const [verses, setVerses] = useState<Verse[]>([]);
@@ -51,6 +52,7 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
   const [typographyVisible, setTypographyVisible] = useState(false);
   const [activeTooltipWord, setActiveTooltipWord] = useState<ArchaicWord | null>(null);
   const [wordStudyVisible, setWordStudyVisible] = useState(false);
+  const [devotionModalVisible, setDevotionModalVisible] = useState(false);
 
   const flashListRef = useRef<any>(null);
   const audioResumeIndex = useRef<number>(0);
@@ -258,9 +260,12 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
   const totalChapters = currentBook?.totalChapters || 1;
   const activeSelectedVerseObject = verses.find((v) => v.verse === selectedVerse);
 
+  const devotionMap = useMemo(() => new Set(devotions.map((d) => d.verseId)), [devotions]);
+
   const renderVerseItem = useCallback(
     ({ item, index }: { item: Verse; index: number }) => {
       const highlight = highlights[item.id];
+      const hasDevotion = devotionMap.has(item.id);
       const isSelected = selectedVerse === item.verse;
       const isSpeaking = isAudioPlaying && speakingVerseIndex === index;
 
@@ -269,6 +274,7 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
           verse={item}
           dictionary={dictionary}
           highlightColor={highlight ? palette.highlightColors[highlight.color] : undefined}
+          hasDevotion={hasDevotion}
           isSelected={isSelected}
           isSpeaking={isSpeaking}
           onSelect={(vNum) => {
@@ -284,7 +290,7 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
         />
       );
     },
-    [highlights, selectedVerse, isAudioPlaying, speakingVerseIndex, dictionary, palette, setSelectedVerse]
+    [highlights, devotionMap, selectedVerse, isAudioPlaying, speakingVerseIndex, dictionary, palette, setSelectedVerse]
   );
 
   return (
@@ -388,6 +394,7 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
           selectedVerse={activeSelectedVerseObject}
           bookName={currentBookName}
           onOpenWordStudy={() => setWordStudyVisible(true)}
+          onOpenDevotion={() => setDevotionModalVisible(true)}
           onPlayFromVerse={handlePlayFromVerse}
           onClose={() => setSelectedVerse(null)}
         />
@@ -408,6 +415,20 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
         dictionary={dictionary}
         onClose={() => setWordStudyVisible(false)}
         onSearchWord={(word) => (onNavigateTab ? onNavigateTab('search', word) : null)}
+      />
+
+      {/* Verse Devotion & Journal Modal */}
+      <DevotionModal
+        visible={devotionModalVisible}
+        verse={activeSelectedVerseObject || null}
+        bookName={currentBookName}
+        books={books}
+        existingDevotion={
+          activeSelectedVerseObject
+            ? devotions.find((d) => d.verseId === activeSelectedVerseObject.id)
+            : null
+        }
+        onClose={() => setDevotionModalVisible(false)}
       />
 
       {/* Book & Typography Modals */}

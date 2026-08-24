@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
-import { BookOpen, Flame, Sparkles, ArrowRight, Bookmark, Compass, AlertTriangle, X } from 'lucide-react-native';
+import { BookOpen, Flame, Sparkles, ArrowRight, Bookmark, Compass, AlertTriangle, X, PenTool } from 'lucide-react-native';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useReaderStore } from '../../store/useReaderStore';
@@ -56,7 +56,7 @@ export const HomeScreen: React.FC<Props> = ({ onNavigateTab }) => {
   const db = useSQLiteContext();
   const { palette } = useThemeStore();
   const { lastRead, setBookAndChapter } = useReaderStore();
-  const { readingStreak, bookmarks } = useUserDataStore();
+  const { readingStreak, bookmarks, devotions } = useUserDataStore();
   const [topics, setTopics] = useState<Topic[]>([]);
   const [crashReport, setCrashReport] = useState<CrashReport | null>(null);
 
@@ -306,6 +306,59 @@ export const HomeScreen: React.FC<Props> = ({ onNavigateTab }) => {
             );
           })}
         </ScrollView>
+
+        {/* Recent Devotions / Journal */}
+        <View style={[styles.sectionHeader, { marginTop: 24 }]}>
+          <View style={styles.sectionTitleRow}>
+            <PenTool size={18} color={palette.accent} style={{ marginRight: 6 }} />
+            <Text style={[styles.sectionTitle, { color: palette.textPrimary }]}>My Devotions</Text>
+          </View>
+          <TouchableOpacity onPress={() => onNavigateTab('library')}>
+            <Text style={[styles.seeAllText, { color: palette.accent }]}>View journal</Text>
+          </TouchableOpacity>
+        </View>
+
+        {devotions.length === 0 ? (
+          <TouchableOpacity
+            onPress={() => onNavigateTab('read')}
+            style={[styles.emptyBox, { backgroundColor: palette.surface }]}
+          >
+            <Text style={[styles.emptyText, { color: palette.textSecondary }]}>
+              Start your devotional journal. Tap any verse in the reader and select "Devotion" to record your prayers and insights!
+            </Text>
+          </TouchableOpacity>
+        ) : (
+          devotions.slice(0, 2).map((d) => (
+            <TouchableOpacity
+              key={d.id}
+              onPress={() => {
+                setBookAndChapter(d.bookId, d.bookName, d.chapter, d.verse);
+                onNavigateTab('read');
+              }}
+              style={[
+                styles.bookmarkCard,
+                {
+                  backgroundColor: palette.card,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                <Text style={[styles.bookmarkRef, { color: palette.accent }]}>
+                  {d.bookName} {d.chapter}:{d.verse}
+                </Text>
+                {d.title ? (
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: palette.textSecondary }}>
+                    {d.title}
+                  </Text>
+                ) : null}
+              </View>
+              <Text numberOfLines={2} style={[styles.bookmarkExcerpt, { color: palette.textPrimary }]}>
+                {d.reflection || d.verseText}
+              </Text>
+            </TouchableOpacity>
+          ))
+        )}
 
         {/* Recent Bookmarks */}
         <View style={[styles.sectionHeader, { marginTop: 24 }]}>

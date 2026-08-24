@@ -99,6 +99,31 @@ export interface BookmarkItem {
   isDeleted?: boolean;
 }
 
+export interface ConnectedVerse {
+  bookId: number;
+  bookName: string;
+  chapter: number;
+  verse: number;
+  text?: string;
+}
+
+export interface DevotionItem {
+  id: string; // UUID
+  verseId: number;
+  bookId: number;
+  bookName: string;
+  chapter: number;
+  verse: number;
+  verseText: string;
+  title?: string;
+  reflection: string;
+  connectedVerses?: ConnectedVerse[];
+  tags?: string[];
+  createdAt: number;
+  updatedAt: number;
+  isDeleted?: boolean;
+}
+
 export interface ReadingStreak {
   currentStreak: number;
   bestStreak: number;

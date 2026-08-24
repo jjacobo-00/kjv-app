@@ -94,6 +94,42 @@ export async function getChapterVerseCount(
 }
 
 /**
+ * Fetch a single verse by bookId, chapter, and verse
+ */
+export async function getSingleVerse(
+  db: SQLite.SQLiteDatabase,
+  bookId: number,
+  chapter: number,
+  verse: number
+): Promise<Verse | null> {
+  try {
+    const row = await db.getFirstAsync<{
+      id: number;
+      book_id: number;
+      chapter: number;
+      verse: number;
+      text: string;
+      is_red_letter: number;
+    }>(
+      'SELECT id, book_id, chapter, verse, text, is_red_letter FROM verses WHERE book_id = ? AND chapter = ? AND verse = ?',
+      [bookId, chapter, verse]
+    );
+    if (!row) return null;
+    return {
+      id: row.id,
+      bookId: row.book_id,
+      chapter: row.chapter,
+      verse: row.verse,
+      text: row.text,
+      isRedLetter: row.is_red_letter === 1,
+    };
+  } catch (error) {
+    console.warn('getSingleVerse warning:', error);
+    return null;
+  }
+}
+
+/**
  * Fetch all dictionary words for fast token matching in the reader
  */
 export async function getAllDictionaryWords(

@@ -11,6 +11,7 @@ interface Props {
   verse: Verse;
   dictionary: Record<string, ArchaicWord>;
   highlightColor?: string;
+  hasDevotion?: boolean;
   isSelected: boolean;
   isSpeaking: boolean;
   onSelect: (verseNumber: number) => void;
@@ -22,6 +23,7 @@ export const VerseRow: React.FC<Props> = React.memo(
     verse,
     dictionary,
     highlightColor,
+    hasDevotion,
     isSelected,
     isSpeaking,
     onSelect,
@@ -82,7 +84,7 @@ export const VerseRow: React.FC<Props> = React.memo(
               },
             ]}
           >
-            {verse.verse}{'  '}
+            {verse.verse}{hasDevotion ? ' ✍️ ' : '  '}
           </Text>
           {tokens.map((token, index) => {
             if (token.isArchaic && token.definition) {

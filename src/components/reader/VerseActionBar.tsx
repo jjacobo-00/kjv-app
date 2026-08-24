@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Share } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import * as Haptics from 'expo-haptics';
-import { Bookmark, BookmarkCheck, Copy, Share2, Sparkles, X, Volume2, Check } from 'lucide-react-native';
+import { Bookmark, BookmarkCheck, Copy, Share2, Sparkles, X, Volume2, Check, PenTool } from 'lucide-react-native';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useUserDataStore } from '../../store/useUserDataStore';
 import { Verse } from '../../types';
@@ -11,6 +11,7 @@ interface Props {
   selectedVerse: Verse;
   bookName: string;
   onOpenWordStudy?: () => void;
+  onOpenDevotion?: () => void;
   onPlayFromVerse?: (verseNum: number) => void;
   onClose: () => void;
 }
@@ -26,13 +27,14 @@ const HIGHLIGHT_OPTIONS: Array<{
   { colorKey: 'purple', circleColor: '#C084FC' },
 ];
 
-export const VerseActionBar: React.FC<Props> = ({ selectedVerse, bookName, onOpenWordStudy, onPlayFromVerse, onClose }) => {
+export const VerseActionBar: React.FC<Props> = ({ selectedVerse, bookName, onOpenWordStudy, onOpenDevotion, onPlayFromVerse, onClose }) => {
   const { palette } = useThemeStore();
-  const { highlights, bookmarks, toggleHighlight, addBookmark, removeBookmark } = useUserDataStore();
+  const { highlights, bookmarks, devotions, toggleHighlight, addBookmark, removeBookmark } = useUserDataStore();
   const [copied, setCopied] = useState(false);
 
   const currentHighlight = highlights[selectedVerse.id];
   const existingBookmark = bookmarks.find((b) => b.verseId === selectedVerse.id);
+  const existingDevotion = devotions.find((d) => d.verseId === selectedVerse.id);
 
   const handleCopy = async () => {
     try {
@@ -171,6 +173,34 @@ export const VerseActionBar: React.FC<Props> = ({ selectedVerse, bookName, onOpe
           >
             <Sparkles size={17} color={palette.accent} />
             <Text style={[styles.actionBtnLabel, { color: palette.textPrimary }]}>Study</Text>
+          </TouchableOpacity>
+        ) : null}
+
+        {onOpenDevotion ? (
+          <TouchableOpacity
+            style={[
+              styles.actionBtn,
+              {
+                backgroundColor: existingDevotion ? palette.accentSubtle : palette.surface,
+                borderColor: existingDevotion ? palette.accent : palette.border,
+              },
+            ]}
+            onPress={() => {
+              try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+              onOpenDevotion();
+            }}
+            accessibilityRole="button"
+            accessibilityLabel={existingDevotion ? 'Edit Verse Devotion' : 'Add Verse Devotion'}
+          >
+            <PenTool size={16} color={existingDevotion ? palette.accent : palette.textPrimary} />
+            <Text
+              style={[
+                styles.actionBtnLabel,
+                { color: existingDevotion ? palette.accent : palette.textPrimary },
+              ]}
+            >
+              {existingDevotion ? 'Devoted' : 'Devotion'}
+            </Text>
           </TouchableOpacity>
         ) : null}
 

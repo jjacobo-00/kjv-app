@@ -1,11 +1,12 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { BookmarkItem, HighlightItem, ReadingStreak } from '../types';
+import { BookmarkItem, DevotionItem, HighlightItem, ReadingStreak } from '../types';
 
 interface UserDataState {
   highlights: Record<number, HighlightItem>; // keyed by verseId
   bookmarks: BookmarkItem[];
+  devotions: DevotionItem[];
   readingStreak: ReadingStreak;
   syncPending: boolean;
 
@@ -32,6 +33,21 @@ interface UserDataState {
     folderName?: string
   ) => void;
   removeBookmark: (id: string) => void;
+
+  saveDevotion: (data: {
+    id?: string;
+    verseId: number;
+    bookId: number;
+    bookName: string;
+    chapter: number;
+    verse: number;
+    verseText: string;
+    title?: string;
+    reflection: string;
+    connectedVerses?: import('../types').ConnectedVerse[];
+    tags?: string[];
+  }) => DevotionItem;
+  deleteDevotion: (id: string) => void;
   
   recordChapterRead: (bookId: number, chapter: number) => void;
   clearSyncPending: () => void;
@@ -58,6 +74,7 @@ export const useUserDataStore = create<UserDataState>()(
     (set, get) => ({
       highlights: {},
       bookmarks: [],
+      devotions: [],
       readingStreak: {
         currentStreak: 1,
         bestStreak: 1,
@@ -128,6 +145,57 @@ export const useUserDataStore = create<UserDataState>()(
         // TODO: For sync implementation, add a `isDeleted`/`deletedAt` tombstone instead of hard-deleting
         set((state) => ({
           bookmarks: state.bookmarks.filter((b) => b.id !== id),
+          syncPending: true,
+        }));
+      },
+
+      saveDevotion: (data) => {
+        const now = Date.now();
+        const state = get();
+        const existingIndex = data.id
+          ? state.devotions.findIndex((d) => d.id === data.id)
+          : state.devotions.findIndex((d) => d.verseId === data.verseId);
+
+        let savedItem: DevotionItem;
+
+        if (existingIndex >= 0) {
+          const existing = state.devotions[existingIndex];
+          savedItem = {
+            ...existing,
+            ...data,
+            id: existing.id,
+            updatedAt: now,
+          };
+          const updatedList = [...state.devotions];
+          updatedList[existingIndex] = savedItem;
+          set({ devotions: updatedList, syncPending: true });
+        } else {
+          savedItem = {
+            id: data.id || generateUUID(),
+            verseId: data.verseId,
+            bookId: data.bookId,
+            bookName: data.bookName,
+            chapter: data.chapter,
+            verse: data.verse,
+            verseText: data.verseText,
+            title: data.title,
+            reflection: data.reflection,
+            connectedVerses: data.connectedVerses || [],
+            tags: data.tags || [],
+            createdAt: now,
+            updatedAt: now,
+          };
+          set({
+            devotions: [savedItem, ...state.devotions],
+            syncPending: true,
+          });
+        }
+        return savedItem;
+      },
+
+      deleteDevotion: (id: string) => {
+        set((state) => ({
+          devotions: state.devotions.filter((d) => d.id !== id),
           syncPending: true,
         }));
       },

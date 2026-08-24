@@ -1,34 +1,40 @@
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert } from 'react-native';
-import { Bookmark, Highlighter, Trash2, Cloud, CloudCheck, Flame, BookOpen } from 'lucide-react-native';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, Share } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { Bookmark, Highlighter, Trash2, CloudCheck, Flame, BookOpen, PenTool, Share2, Sparkles, Link2, Edit3 } from 'lucide-react-native';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useReaderStore } from '../../store/useReaderStore';
 import { useUserDataStore } from '../../store/useUserDataStore';
 import { syncEngine } from '../../services/syncEngine';
-import { ActiveTab, BookmarkItem, HighlightItem } from '../../types';
+import { ActiveTab, BookmarkItem, DevotionItem, HighlightItem } from '../../types';
 import { Header } from '../common/Header';
+import { DevotionModal } from '../reader/DevotionModal';
 
 interface Props {
   onNavigateTab: (tab: ActiveTab) => void;
 }
 
-type LibrarySubTab = 'bookmarks' | 'highlights' | 'streaks';
+type LibrarySubTab = 'devotions' | 'bookmarks' | 'highlights' | 'streaks';
 
 export const LibraryScreen: React.FC<Props> = ({ onNavigateTab }) => {
   const { palette } = useThemeStore();
-  const { setBookAndChapter } = useReaderStore();
+  const { books, setBookAndChapter } = useReaderStore();
   const {
+    devotions,
     bookmarks,
     highlights,
     readingStreak,
+    deleteDevotion,
     removeBookmark,
     removeHighlight,
     syncPending,
   } = useUserDataStore();
 
-  const [activeSubTab, setActiveSubTab] = useState<LibrarySubTab>('bookmarks');
+  const [activeSubTab, setActiveSubTab] = useState<LibrarySubTab>('devotions');
   const [syncing, setSyncing] = useState(false);
   const [selectedColorFilter, setSelectedColorFilter] = useState<string | null>(null);
+  const [editingDevotion, setEditingDevotion] = useState<DevotionItem | null>(null);
+  const [devotionModalVisible, setDevotionModalVisible] = useState(false);
 
   const highlightsList: HighlightItem[] = Object.values(highlights);
   const filteredHighlights = selectedColorFilter
@@ -57,9 +63,71 @@ export const LibraryScreen: React.FC<Props> = ({ onNavigateTab }) => {
     onNavigateTab('read');
   };
 
+  const handleShareDevotion = (item: DevotionItem) => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch {}
+
+    const titleLine = item.title ? `✨ ${item.title}\n\n` : '';
+    
+    let connectedSection = '';
+    if (item.connectedVerses && item.connectedVerses.length > 0) {
+      connectedSection =
+        '\n\n🔗 Connected Scriptures:\n' +
+        item.connectedVerses
+          .map((cv) => `• ${cv.bookName} ${cv.chapter}:${cv.verse}${cv.text ? ` - "${cv.text}"` : ''}`)
+          .join('\n');
+    }
+
+    const tagsSection = item.tags && item.tags.length > 0 ? `\n\n🏷️ ${item.tags.map((t) => `#${t}`).join(' ')}` : '';
+
+    const formattedMessage =
+      `📖 ${item.bookName} ${item.chapter}:${item.verse} (KJV)\n` +
+      `"${item.verseText}"\n\n` +
+      titleLine +
+      `✍️ Reflection:\n${item.reflection}` +
+      connectedSection +
+      tagsSection +
+      `\n\n— My King James Devotion`;
+
+    Share.share({
+      message: formattedMessage,
+      title: item.title || `${item.bookName} ${item.chapter}:${item.verse} Devotion`,
+    });
+  };
+
+  const handleDeleteDevotion = (item: DevotionItem) => {
+    Alert.alert(
+      'Delete Devotion',
+      `Are you sure you want to delete your devotion on ${item.bookName} ${item.chapter}:${item.verse}?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            try {
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+            } catch {}
+            deleteDevotion(item.id);
+          },
+        },
+      ]
+    );
+  };
+
+  const formatDate = (timestamp: number) => {
+    const d = new Date(timestamp);
+    return d.toLocaleDateString(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: palette.background }]}>
-      <Header title="Your Library" subtitle="Bookmarks, Highlights & Streaks" />
+      <Header title="Your Library" subtitle="Devotions, Bookmarks & Streaks" />
 
       {/* Sync Status Banner */}
       <View style={[styles.syncBanner, { backgroundColor: palette.surface, borderColor: palette.border }]}>
@@ -83,6 +151,27 @@ export const LibraryScreen: React.FC<Props> = ({ onNavigateTab }) => {
       {/* Sub Tab Navigation */}
       <View style={[styles.subTabRow, { backgroundColor: palette.surface, borderColor: palette.border }]}>
         <TouchableOpacity
+          onPress={() => setActiveSubTab('devotions')}
+          style={[
+            styles.subTabBtn,
+            activeSubTab === 'devotions' ? { backgroundColor: palette.accent } : null,
+          ]}
+        >
+          <PenTool
+            size={14}
+            color={activeSubTab === 'devotions' ? palette.accentForeground : palette.textSecondary}
+          />
+          <Text
+            style={[
+              styles.subTabText,
+              { color: activeSubTab === 'devotions' ? palette.accentForeground : palette.textSecondary },
+            ]}
+          >
+            Devotions ({devotions.length})
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
           onPress={() => setActiveSubTab('bookmarks')}
           style={[
             styles.subTabBtn,
@@ -90,7 +179,7 @@ export const LibraryScreen: React.FC<Props> = ({ onNavigateTab }) => {
           ]}
         >
           <Bookmark
-            size={16}
+            size={14}
             color={activeSubTab === 'bookmarks' ? palette.accentForeground : palette.textSecondary}
           />
           <Text
@@ -99,7 +188,7 @@ export const LibraryScreen: React.FC<Props> = ({ onNavigateTab }) => {
               { color: activeSubTab === 'bookmarks' ? palette.accentForeground : palette.textSecondary },
             ]}
           >
-            Bookmarks ({bookmarks.length})
+            Saved ({bookmarks.length})
           </Text>
         </TouchableOpacity>
 
@@ -111,7 +200,7 @@ export const LibraryScreen: React.FC<Props> = ({ onNavigateTab }) => {
           ]}
         >
           <Highlighter
-            size={16}
+            size={14}
             color={activeSubTab === 'highlights' ? palette.accentForeground : palette.textSecondary}
           />
           <Text
@@ -132,7 +221,7 @@ export const LibraryScreen: React.FC<Props> = ({ onNavigateTab }) => {
           ]}
         >
           <Flame
-            size={16}
+            size={14}
             color={activeSubTab === 'streaks' ? palette.accentForeground : palette.textSecondary}
           />
           <Text
@@ -145,6 +234,180 @@ export const LibraryScreen: React.FC<Props> = ({ onNavigateTab }) => {
           </Text>
         </TouchableOpacity>
       </View>
+
+      {/* Devotions Tab Content */}
+      {activeSubTab === 'devotions' ? (
+        <FlatList
+          data={devotions}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listContainer}
+          showsVerticalScrollIndicator={false}
+          ListEmptyComponent={
+            <View style={styles.emptyState}>
+              <PenTool size={40} color={palette.textMuted} style={{ marginBottom: 12 }} />
+              <Text style={[styles.emptyTitle, { color: palette.textPrimary }]}>No Devotions Yet</Text>
+              <Text style={[styles.emptySubtitle, { color: palette.textSecondary }]}>
+                Select any verse in the reader and tap "Devotion" to write personal reflections, prayers, and insights.
+              </Text>
+            </View>
+          }
+          renderItem={({ item }) => (
+            <View
+              style={[
+                styles.devotionCard,
+                {
+                  backgroundColor: palette.card,
+                  borderColor: palette.border,
+                },
+              ]}
+            >
+              {/* Card Header: Ref Badge + Date */}
+              <View style={styles.devotionCardHeader}>
+                <TouchableOpacity
+                  onPress={() => handleJumpToVerse(item.bookId, item.bookName, item.chapter, item.verse)}
+                  style={[styles.devotionRefBadge, { backgroundColor: palette.accentSubtle }]}
+                >
+                  <BookOpen size={13} color={palette.accent} style={{ marginRight: 4 }} />
+                  <Text style={[styles.devotionRefText, { color: palette.accent }]}>
+                    {item.bookName} {item.chapter}:{item.verse}
+                  </Text>
+                </TouchableOpacity>
+                <Text style={[styles.devotionDate, { color: palette.textMuted }]}>
+                  {formatDate(item.createdAt)}
+                </Text>
+              </View>
+
+              {/* Title if set */}
+              {item.title ? (
+                <Text style={[styles.devotionTitle, { color: palette.textPrimary }]}>
+                  {item.title}
+                </Text>
+              ) : null}
+
+              {/* Scripture quote */}
+              <Text style={[styles.devotionVerseText, { color: palette.textSecondary }]}>
+                "{item.verseText}"
+              </Text>
+
+              {/* Reflection Body */}
+              <View style={[styles.devotionReflectionBox, { backgroundColor: palette.surface, borderColor: palette.borderSubtle }]}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4 }}>
+                  <Sparkles size={12} color={palette.accent} style={{ marginRight: 4 }} />
+                  <Text style={[styles.devotionSectionLabel, { color: palette.accent }]}>REFLECTION</Text>
+                </View>
+                <Text style={[styles.devotionReflectionText, { color: palette.textPrimary }]}>
+                  {item.reflection}
+                </Text>
+              </View>
+
+              {/* Connected Verses if present */}
+              {item.connectedVerses && item.connectedVerses.length > 0 ? (
+                <View style={styles.devotionConnectedBox}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+                    <Link2 size={12} color={palette.accent} style={{ marginRight: 4 }} />
+                    <Text style={[styles.devotionSectionLabel, { color: palette.accent }]}>CONNECTED VERSES</Text>
+                  </View>
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                    {item.connectedVerses.map((cv, idx) => (
+                      <TouchableOpacity
+                        key={`${cv.bookId}_${cv.chapter}_${cv.verse}_${idx}`}
+                        onPress={() => handleJumpToVerse(cv.bookId, cv.bookName, cv.chapter, cv.verse)}
+                        style={[styles.connectedVersePill, { backgroundColor: palette.surface, borderColor: palette.border }]}
+                      >
+                        <BookOpen size={11} color={palette.accent} style={{ marginRight: 4 }} />
+                        <Text style={[styles.connectedVersePillText, { color: palette.textPrimary }]}>
+                          {cv.bookName} {cv.chapter}:{cv.verse}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+
+              {/* Tags if set */}
+              {item.tags && item.tags.length > 0 ? (
+                <View style={styles.devotionTagsRow}>
+                  {item.tags.map((t) => (
+                    <View key={t} style={[styles.devotionTagPill, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+                      <Text style={[styles.devotionTagText, { color: palette.textSecondary }]}>#{t}</Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+
+              {/* Card Footer Action Bar */}
+              <View style={[styles.devotionCardActions, { borderTopColor: palette.borderSubtle }]}>
+                <TouchableOpacity
+                  onPress={() => handleJumpToVerse(item.bookId, item.bookName, item.chapter, item.verse)}
+                  style={[styles.devotionActionBtn, { backgroundColor: palette.accentSubtle }]}
+                >
+                  <BookOpen size={13} color={palette.accent} style={{ marginRight: 4 }} />
+                  <Text style={[styles.devotionActionBtnText, { color: palette.accent }]}>Read Main Verse</Text>
+                </TouchableOpacity>
+
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  <TouchableOpacity
+                    onPress={() => {
+                      setEditingDevotion(item);
+                      setDevotionModalVisible(true);
+                    }}
+                    style={[styles.devotionIconBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+                    accessibilityLabel="Edit devotion"
+                  >
+                    <Edit3 size={15} color={palette.textPrimary} />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={() => handleShareDevotion(item)}
+                    style={[styles.devotionIconBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+                    accessibilityLabel="Share devotion"
+                  >
+                    <Share2 size={15} color={palette.textPrimary} />
+                  </TouchableOpacity>
+
+                  <TouchableOpacity
+                    onPress={() => handleDeleteDevotion(item)}
+                    style={[styles.devotionIconBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+                    accessibilityLabel="Delete devotion"
+                  >
+                    <Trash2 size={15} color="#EF4444" />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </View>
+          )}
+        />
+      ) : null}
+
+      {/* Editing Devotion Modal */}
+      {editingDevotion && (
+        <DevotionModal
+          visible={devotionModalVisible}
+          verse={{
+            id: editingDevotion.verseId,
+            bookId: editingDevotion.bookId,
+            bookName: editingDevotion.bookName,
+            chapter: editingDevotion.chapter,
+            verse: editingDevotion.verse,
+            text: editingDevotion.verseText,
+          }}
+          bookName={editingDevotion.bookName}
+          books={books}
+          existingDevotion={editingDevotion}
+          onClose={() => {
+            setDevotionModalVisible(false);
+            setEditingDevotion(null);
+          }}
+          onSaved={() => {
+            setDevotionModalVisible(false);
+            setEditingDevotion(null);
+          }}
+          onDeleted={() => {
+            setDevotionModalVisible(false);
+            setEditingDevotion(null);
+          }}
+        />
+      )}
 
       {/* Bookmarks Tab Content */}
       {activeSubTab === 'bookmarks' ? (
@@ -468,5 +731,117 @@ const styles = StyleSheet.create({
   statBoxLabel: {
     fontSize: 12,
     marginTop: 4,
+  },
+  devotionCard: {
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    marginBottom: 14,
+  },
+  devotionCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  devotionRefBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  devotionRefText: {
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  devotionDate: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  devotionTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    marginBottom: 6,
+  },
+  devotionVerseText: {
+    fontSize: 13,
+    fontStyle: 'italic',
+    lineHeight: 18,
+    marginBottom: 10,
+  },
+  devotionReflectionBox: {
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 8,
+  },
+  devotionSectionLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
+  devotionReflectionText: {
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  devotionConnectedBox: {
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 8,
+  },
+  connectedVersePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  connectedVersePillText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  devotionTagsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginBottom: 10,
+  },
+  devotionTagPill: {
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  devotionTagText: {
+    fontSize: 11,
+  },
+  devotionCardActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 10,
+    borderTopWidth: 1,
+  },
+  devotionActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  devotionActionBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  devotionIconBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });
