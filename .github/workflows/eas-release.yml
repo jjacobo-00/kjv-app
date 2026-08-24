@@ -29,7 +29,7 @@ jobs:
       - name: 🟢 Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: ☕ Setup Java JDK 17
@@ -82,7 +82,7 @@ jobs:
       - name: 🟢 Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
 
       - name: 📦 Install dependencies
@@ -93,23 +93,6 @@ jobs:
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
-
-      - name: 🔧 Prebuild iOS Project (generate native code)
-        run: |
-          npx expo prebuild --platform ios --clean --non-interactive
-
-      - name: 📥 Resolve Swift Package Dependencies
-        run: |
-          cd ios
-          SCHEME=$(xcodebuild -list -workspace *.xcworkspace -json 2>/dev/null | python3 -c "import sys,json; print(json.load(sys.stdin)['workspace']['schemes'][0])" 2>/dev/null || echo "")
-          echo "Detected scheme: $SCHEME"
-          if [ -n "$SCHEME" ]; then
-            xcodebuild -resolvePackageDependencies \
-              -workspace *.xcworkspace \
-              -scheme "$SCHEME"
-          else
-            echo "Warning: Could not detect scheme, skipping explicit SPM resolution"
-          fi
 
       - name: 🍎 Build iOS Simulator Binary on GitHub macOS Runner (Free)
         run: |
