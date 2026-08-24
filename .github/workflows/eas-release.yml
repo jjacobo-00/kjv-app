@@ -28,6 +28,12 @@ jobs:
           node-version: 20
           cache: 'npm'
 
+      - name: ☕ Setup Java JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
       - name: 📦 Install dependencies
         run: npm ci
 
@@ -37,15 +43,9 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
-      - name: 🔨 Trigger & Wait for EAS Cloud APK Build
+      - name: 🔨 Build Android APK on GitHub Runner (Unlimited & Free)
         run: |
-          eas build --platform android --profile preview --non-interactive --wait
-
-      - name: 📥 Download Built APK from Expo
-        run: |
-          APK_URL=$(eas build:list --json --limit=1 --platform=android | jq -r '.[0].artifacts.buildUrl')
-          echo "Downloading APK from: $APK_URL"
-          curl -L -o Holy-Bible-KJV.apk "$APK_URL"
+          eas build --platform android --profile preview --local --output ./Holy-Bible-KJV.apk --non-interactive
 
       - name: 🚀 Create GitHub Release & Upload APK
         uses: softprops/action-gh-release@v2
