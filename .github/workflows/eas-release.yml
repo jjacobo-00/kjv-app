@@ -68,34 +68,16 @@ jobs:
       - name: ⬇️ Checkout repository
         uses: actions/checkout@v4
 
-      - name: 🍏 Detect & Configure Xcode
+      - name: 🍏 Verify Xcode & Simulator Environment
         run: |
-          echo "=== Available Xcode versions ==="
-          ls /Applications | grep Xcode || true
-          echo ""
-          echo "=== Current xcode-select path ==="
-          xcode-select -p
-          echo ""
           echo "=== Xcode version ==="
           xcodebuild -version
           echo ""
+          echo "=== Swift version ==="
+          swift --version
+          echo ""
           echo "=== Available simulator runtimes ==="
           xcrun simctl list runtimes || true
-
-      - name: 📥 Download iOS Simulator Platform (if needed)
-        run: |
-          # Check if any iOS runtime is available
-          if ! xcrun simctl list runtimes | grep -q "iOS"; then
-            echo "No iOS simulator runtime found. Downloading..."
-            xcodebuild -downloadPlatform iOS
-          else
-            echo "iOS simulator runtime already available:"
-            xcrun simctl list runtimes | grep "iOS"
-          fi
-
-      - name: ⚙️ Initialize Xcode Components
-        run: |
-          sudo xcodebuild -runFirstLaunch
 
       - name: 🟢 Setup Node.js
         uses: actions/setup-node@v4
@@ -106,21 +88,32 @@ jobs:
       - name: 📦 Install dependencies
         run: npm ci
 
-      - name: 🧹 Clean DerivedData & Caches
-        run: |
-          rm -rf ~/Library/Developer/Xcode/DerivedData
-          rm -rf ~/Library/Caches/CocoaPods
-          rm -rf ios
-
       - name: 🚀 Setup Expo & EAS CLI
         uses: expo/expo-github-action@v8
         with:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
+      - name: 🔧 Prebuild iOS Project (generate native code)
+        run: |
+          npx expo prebuild --platform ios --clean --non-interactive
+
+      - name: 📥 Resolve Swift Package Dependencies
+        run: |
+          cd ios
+          SCHEME=$(xcodebuild -list -workspace *.xcworkspace -json 2>/dev/null | python3 -c "import sys,json; print(json.load(sys.stdin)['workspace']['schemes'][0])" 2>/dev/null || echo "")
+          echo "Detected scheme: $SCHEME"
+          if [ -n "$SCHEME" ]; then
+            xcodebuild -resolvePackageDependencies \
+              -workspace *.xcworkspace \
+              -scheme "$SCHEME"
+          else
+            echo "Warning: Could not detect scheme, skipping explicit SPM resolution"
+          fi
+
       - name: 🍎 Build iOS Simulator Binary on GitHub macOS Runner (Free)
         run: |
-          eas build --platform ios --profile preview-simulator --local --output ./Holy-Bible-KJV-iOS-Simulator.tar.gz --non-interactive --clear-cache
+          eas build --platform ios --profile preview-simulator --local --output ./Holy-Bible-KJV-iOS-Simulator.tar.gz --non-interactive
 
       - name: 📦 Upload iOS Artifact
         uses: actions/upload-artifact@v4
