@@ -68,10 +68,14 @@ jobs:
       - name: ⬇️ Checkout repository
         uses: actions/checkout@v4
 
-      - name: 🍏 Select Xcode 16
+      - name: 🍏 Select Xcode 16.1 (with iOS 18.1 Simulator SDK)
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: '16.2'
+          xcode-version: '16.1'
+
+      - name: ⚙️ Initialize Xcode Components
+        run: |
+          sudo xcodebuild -runFirstLaunch
 
       - name: 🟢 Setup Node.js
         uses: actions/setup-node@v4
