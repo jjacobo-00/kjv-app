@@ -1,16 +1,19 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, Modal, StyleSheet, FlatList, TextInput, ScrollView } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, Modal, StyleSheet, FlatList, TextInput, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { X, Search } from 'lucide-react-native';
+import { useSQLiteContext } from 'expo-sqlite';
+import { X, Search, ChevronLeft, BookOpen, ExternalLink } from 'lucide-react-native';
 import { useThemeStore } from '../../store/useThemeStore';
 import { Book, Testament } from '../../types';
+import { getChapterVerseCount } from '../../db/sqlite';
+import { parseScriptureReference } from '../../utils/referenceParser';
 
 interface Props {
   visible: boolean;
   books: Book[];
   currentBookId: number;
   currentChapter: number;
-  onSelectBookChapter: (bookId: number, bookName: string, chapter: number) => void;
+  onSelectPassage: (bookId: number, bookName: string, chapter: number, verse?: number) => void;
   onClose: () => void;
 }
 
@@ -19,15 +22,56 @@ export const BookPickerModal: React.FC<Props> = ({
   books,
   currentBookId,
   currentChapter,
-  onSelectBookChapter,
+  onSelectPassage,
   onClose,
 }) => {
+  const db = useSQLiteContext();
   const { palette } = useThemeStore();
+
   const [activeTestament, setActiveTestament] = useState<Testament>('OT');
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
+  const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
+  const [verseCount, setVerseCount] = useState<number>(0);
+  const [loadingVerses, setLoadingVerses] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Sync initial book and testament with current book when opened
+  useEffect(() => {
+    if (visible) {
+      const active = books.find((b) => b.id === currentBookId) || books[0];
+      if (active) {
+        setSelectedBook(active);
+        setActiveTestament(active.testament);
+      }
+      setSelectedChapter(null);
+      setVerseCount(0);
+      setSearchQuery('');
+    }
+  }, [visible, currentBookId, books]);
+
   const currentSelected = selectedBook || books.find((b) => b.id === currentBookId) || books[0];
+
+  // Fetch verse count when a chapter is clicked
+  const handleSelectChapter = async (chapter: number) => {
+    if (!currentSelected) return;
+    setSelectedChapter(chapter);
+    setLoadingVerses(true);
+    try {
+      const count = await getChapterVerseCount(db, currentSelected.id, chapter);
+      setVerseCount(count || 1);
+    } catch (err) {
+      console.warn('Failed to load verse count:', err);
+      setVerseCount(50); // fallback
+    } finally {
+      setLoadingVerses(false);
+    }
+  };
+
+  const handleBookChange = (book: Book) => {
+    setSelectedBook(book);
+    setSelectedChapter(null);
+    setVerseCount(0);
+  };
 
   const filteredBooks = books.filter((b) => {
     const matchesTestament = b.testament === activeTestament;
@@ -39,6 +83,10 @@ export const BookPickerModal: React.FC<Props> = ({
   });
 
   const chaptersArray = Array.from({ length: currentSelected?.totalChapters || 1 }, (_, i) => i + 1);
+  const versesArray = Array.from({ length: verseCount }, (_, i) => i + 1);
+
+  // Check if search query matches a full scripture reference (e.g. "Ps 119:105", "John 3:16")
+  const parsedRef = searchQuery.trim().length >= 2 ? parseScriptureReference(searchQuery, books) : null;
 
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -61,7 +109,7 @@ export const BookPickerModal: React.FC<Props> = ({
             onPress={() => {
               setActiveTestament('OT');
               const firstOt = books.find((b) => b.testament === 'OT');
-              if (firstOt) setSelectedBook(firstOt);
+              if (firstOt) handleBookChange(firstOt);
             }}
           >
             <Text
@@ -82,7 +130,7 @@ export const BookPickerModal: React.FC<Props> = ({
             onPress={() => {
               setActiveTestament('NT');
               const firstNt = books.find((b) => b.testament === 'NT');
-              if (firstNt) setSelectedBook(firstNt);
+              if (firstNt) handleBookChange(firstNt);
             }}
           >
             <Text
@@ -100,20 +148,62 @@ export const BookPickerModal: React.FC<Props> = ({
         <View style={[styles.searchBox, { backgroundColor: palette.surface, borderColor: palette.border }]}>
           <Search size={18} color={palette.textSecondary} style={{ marginRight: 8 }} />
           <TextInput
-            placeholder="Search book name..."
+            placeholder="Search book or reference (e.g. 'Ps 119:105')..."
             placeholderTextColor={palette.textMuted}
             value={searchQuery}
             onChangeText={setSearchQuery}
             style={[styles.searchInput, { color: palette.textPrimary }]}
           />
+          {searchQuery.length > 0 && (
+            <TouchableOpacity onPress={() => setSearchQuery('')} style={{ padding: 4 }}>
+              <X size={16} color={palette.textMuted} />
+            </TouchableOpacity>
+          )}
         </View>
 
-        {/* Two-Column Selector: Books List & Chapter Grid */}
+        {/* Smart Reference Shortcut Banner if typed */}
+        {parsedRef && (
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={() => {
+              onSelectPassage(
+                parsedRef.book.id,
+                parsedRef.book.name,
+                parsedRef.chapter,
+                parsedRef.verse || 1
+              );
+              onClose();
+            }}
+            style={[
+              styles.quickJumpBanner,
+              { backgroundColor: palette.accentSubtle, borderColor: palette.accent },
+            ]}
+          >
+            <View style={[styles.quickJumpIcon, { backgroundColor: palette.accent }]}>
+              {parsedRef.verse ? (
+                <ExternalLink size={16} color={palette.accentForeground} />
+              ) : (
+                <BookOpen size={16} color={palette.accentForeground} />
+              )}
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={[styles.quickJumpTitle, { color: palette.accent }]}>
+                Jump directly to {parsedRef.book.name} {parsedRef.chapter}
+                {parsedRef.verse ? `:${parsedRef.verse}` : ''}
+              </Text>
+              <Text style={[styles.quickJumpSubtitle, { color: palette.textSecondary }]}>
+                Tap to open scripture passage
+              </Text>
+            </View>
+          </TouchableOpacity>
+        )}
+
+        {/* Two-Column Selector: Books List & (Chapter / Verse Grid) */}
         <View style={styles.contentRow}>
           {/* Books List */}
           <View style={[styles.booksColumn, { borderRightColor: palette.border }]}>
             <FlatList
-              keyboardShouldPersistTaps='handled'
+              keyboardShouldPersistTaps="handled"
               data={filteredBooks}
               keyExtractor={(item) => item.id.toString()}
               showsVerticalScrollIndicator={false}
@@ -121,7 +211,7 @@ export const BookPickerModal: React.FC<Props> = ({
                 const isItemActive = currentSelected?.id === item.id;
                 return (
                   <TouchableOpacity
-                    onPress={() => setSelectedBook(item)}
+                    onPress={() => handleBookChange(item)}
                     style={[
                       styles.bookItem,
                       isItemActive
@@ -137,6 +227,7 @@ export const BookPickerModal: React.FC<Props> = ({
                           fontWeight: isItemActive ? '700' : '500',
                         },
                       ]}
+                      numberOfLines={1}
                     >
                       {item.name}
                     </Text>
@@ -147,48 +238,150 @@ export const BookPickerModal: React.FC<Props> = ({
             />
           </View>
 
-          {/* Chapters Grid */}
-          <View style={styles.chaptersColumn}>
-            <Text style={[styles.chapterHeader, { color: palette.textSecondary }]}>
-              {currentSelected?.name} Chapters
-            </Text>
-
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.gridContainer} keyboardShouldPersistTaps='handled'>
-              {chaptersArray.map((ch) => {
-                const isCurrent =
-                  currentSelected?.id === currentBookId && ch === currentChapter;
-                return (
+          {/* Right Column: Chapters or Verses Drill-Down */}
+          <View style={styles.rightColumn}>
+            {selectedChapter !== null ? (
+              // STEP 3: Verse Selection Grid
+              <View style={{ flex: 1 }}>
+                {/* Verse View Header with Back button */}
+                <View style={styles.verseHeaderRow}>
                   <TouchableOpacity
-                    key={ch}
                     onPress={() => {
-                      if (currentSelected) {
-                        onSelectBookChapter(currentSelected.id, currentSelected.name, ch);
-                        onClose();
-                      }
+                      setSelectedChapter(null);
+                      setVerseCount(0);
                     }}
-                    style={[
-                      styles.chapterSquare,
-                      {
-                        backgroundColor: isCurrent ? palette.accent : palette.surface,
-                        borderColor: palette.border,
-                      },
-                    ]}
+                    style={[styles.backToChaptersBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Back to Chapters"
                   >
-                    <Text
-                      style={[
-                        styles.chapterNumber,
-                        {
-                          color: isCurrent ? palette.accentForeground : palette.textPrimary,
-                          fontWeight: isCurrent ? '800' : '600',
-                        },
-                      ]}
-                    >
-                      {ch}
+                    <ChevronLeft size={16} color={palette.textPrimary} />
+                    <Text style={[styles.backToChaptersText, { color: palette.textPrimary }]}>
+                      Chapters
                     </Text>
                   </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+                  <Text style={[styles.activeSectionTitle, { color: palette.textPrimary }]} numberOfLines={1}>
+                    {currentSelected?.name} {selectedChapter}
+                  </Text>
+                </View>
+
+                {loadingVerses ? (
+                  <View style={styles.subLoadingContainer}>
+                    <ActivityIndicator size="small" color={palette.accent} />
+                    <Text style={[styles.subLoadingText, { color: palette.textSecondary }]}>Loading verses...</Text>
+                  </View>
+                ) : (
+                  <ScrollView
+                    showsVerticalScrollIndicator={false}
+                    contentContainerStyle={styles.gridContainer}
+                    keyboardShouldPersistTaps="handled"
+                  >
+                    {/* Read Entire Chapter Shortcut Button */}
+                    <TouchableOpacity
+                      onPress={() => {
+                        if (currentSelected && selectedChapter) {
+                          onSelectPassage(currentSelected.id, currentSelected.name, selectedChapter, 1);
+                          onClose();
+                        }
+                      }}
+                      style={[
+                        styles.entireChapterBtn,
+                        { backgroundColor: palette.surface, borderColor: palette.border },
+                      ]}
+                    >
+                      <BookOpen size={16} color={palette.accent} style={{ marginRight: 8 }} />
+                      <Text style={[styles.entireChapterText, { color: palette.accent }]}>
+                        Read Entire Chapter {selectedChapter}
+                      </Text>
+                    </TouchableOpacity>
+
+                    <Text style={[styles.selectVerseLabel, { color: palette.textMuted }]}>
+                      OR SELECT A VERSE:
+                    </Text>
+
+                    {/* Verses Grid */}
+                    <View style={styles.squaresGrid}>
+                      {versesArray.map((v) => {
+                        return (
+                          <TouchableOpacity
+                            key={v}
+                            onPress={() => {
+                              if (currentSelected && selectedChapter) {
+                                onSelectPassage(currentSelected.id, currentSelected.name, selectedChapter, v);
+                                onClose();
+                              }
+                            }}
+                            style={[
+                              styles.squareItem,
+                              {
+                                backgroundColor: palette.surface,
+                                borderColor: palette.border,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.squareNumber,
+                                {
+                                  color: palette.textPrimary,
+                                  fontWeight: '600',
+                                },
+                              ]}
+                            >
+                              {v}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  </ScrollView>
+                )}
+              </View>
+            ) : (
+              // STEP 2: Chapters Grid
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.chapterHeader, { color: palette.textSecondary }]}>
+                  {currentSelected?.name} Chapters
+                </Text>
+
+                <ScrollView
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={styles.gridContainer}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  <View style={styles.squaresGrid}>
+                    {chaptersArray.map((ch) => {
+                      const isCurrent =
+                        currentSelected?.id === currentBookId && ch === currentChapter;
+                      return (
+                        <TouchableOpacity
+                          key={ch}
+                          onPress={() => handleSelectChapter(ch)}
+                          style={[
+                            styles.squareItem,
+                            {
+                              backgroundColor: isCurrent ? palette.accent : palette.surface,
+                              borderColor: isCurrent ? palette.accent : palette.border,
+                            },
+                          ]}
+                        >
+                          <Text
+                            style={[
+                              styles.squareNumber,
+                              {
+                                color: isCurrent ? palette.accentForeground : palette.textPrimary,
+                                fontWeight: isCurrent ? '800' : '600',
+                              },
+                            ]}
+                          >
+                            {ch}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </ScrollView>
+              </View>
+            )}
           </View>
         </View>
       </SafeAreaView>
@@ -246,28 +439,53 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
   },
+  quickJumpBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginBottom: 8,
+    padding: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 10,
+  },
+  quickJumpIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickJumpTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  quickJumpSubtitle: {
+    fontSize: 12,
+    marginTop: 2,
+  },
   contentRow: {
     flex: 1,
     flexDirection: 'row',
   },
   booksColumn: {
-    width: '45%',
+    width: '42%',
     borderRightWidth: 1,
   },
   bookItem: {
     paddingVertical: 12,
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
   },
   bookName: {
-    fontSize: 15,
+    fontSize: 14,
   },
   genreText: {
     fontSize: 11,
     marginTop: 2,
   },
-  chaptersColumn: {
+  rightColumn: {
     flex: 1,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
     paddingTop: 8,
   },
   chapterHeader: {
@@ -276,21 +494,77 @@ const styles = StyleSheet.create({
     marginBottom: 8,
     letterSpacing: 0.5,
   },
-  gridContainer: {
+  verseHeaderRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
+    marginBottom: 10,
     gap: 8,
+  },
+  backToChaptersBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+    borderRadius: 6,
+    borderWidth: 1,
+    gap: 2,
+  },
+  backToChaptersText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  activeSectionTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    flex: 1,
+  },
+  entireChapterBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginBottom: 12,
+  },
+  entireChapterText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  selectVerseLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.8,
+    marginBottom: 8,
+  },
+  gridContainer: {
     paddingBottom: 32,
   },
-  chapterSquare: {
-    width: 44,
-    height: 44,
+  squaresGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  squareItem: {
+    width: 42,
+    height: 42,
     borderRadius: 8,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chapterNumber: {
-    fontSize: 15,
+  squareNumber: {
+    fontSize: 14,
+  },
+  subLoadingContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 40,
+    gap: 8,
+  },
+  subLoadingText: {
+    fontSize: 13,
   },
 });

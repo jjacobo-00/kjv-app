@@ -92,13 +92,33 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
       setAudioState(false, null);
       setLoading(true);
       setActiveTooltipWord(null);
-      setSelectedVerse(null);
+
+      const targetVerse = useReaderStore.getState().selectedVerse;
       try {
         const chapterData = await getChapterVerses(db, currentBookId, currentChapter);
         if (isMounted) {
           setVerses(chapterData);
           setLoading(false);
           recordChapterRead(currentBookId, currentChapter);
+
+          if (targetVerse && targetVerse > 1) {
+            const vIdx = chapterData.findIndex((v) => v.verse === targetVerse);
+            if (vIdx !== -1) {
+              setTimeout(() => {
+                if (flashListRef.current) {
+                  try {
+                    flashListRef.current.scrollToIndex({
+                      index: vIdx,
+                      animated: true,
+                      viewPosition: 0.25,
+                    });
+                  } catch {
+                    // Ignore layout measurement race condition
+                  }
+                }
+              }, 120);
+            }
+          }
         }
       } catch (err) {
         console.error('Error loading chapter verses:', err);
@@ -213,20 +233,23 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
     [verses, setSelectedVerse, startSpeakingFromIndex]
   );
 
-  // Auto-scroll when verse is selected
+  // Auto-scroll when verse is selected or navigated to
   useEffect(() => {
     if (selectedVerse && verses.length > 0 && flashListRef.current) {
       const index = verses.findIndex((v) => v.verse === selectedVerse);
       if (index !== -1) {
-        try {
-          flashListRef.current.scrollToIndex({
-            index,
-            animated: true,
-            viewPosition: 0.3,
-          });
-        } catch {
-          // Ignore layout measurement race condition
-        }
+        const timer = setTimeout(() => {
+          try {
+            flashListRef.current?.scrollToIndex({
+              index,
+              animated: true,
+              viewPosition: 0.25,
+            });
+          } catch {
+            // Layout measurement retry
+          }
+        }, 120);
+        return () => clearTimeout(timer);
       }
     }
   }, [selectedVerse, verses]);
@@ -393,10 +416,9 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
         books={books}
         currentBookId={currentBookId}
         currentChapter={currentChapter}
-        onSelectBookChapter={(bId, bName, ch) => {
+        onSelectPassage={(bId, bName, ch, v = 1) => {
           setActiveTooltipWord(null);
-          setSelectedVerse(null);
-          setBookAndChapter(bId, bName, ch, 1);
+          setBookAndChapter(bId, bName, ch, v);
         }}
         onClose={() => setBookPickerVisible(false)}
       />

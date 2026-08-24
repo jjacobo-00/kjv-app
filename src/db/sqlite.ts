@@ -74,6 +74,26 @@ export async function getChapterVerses(
 }
 
 /**
+ * Fetch total number of verses in a specific chapter
+ */
+export async function getChapterVerseCount(
+  db: SQLite.SQLiteDatabase,
+  bookId: number,
+  chapter: number
+): Promise<number> {
+  try {
+    const row = await db.getFirstAsync<{ total_verses: number }>(
+      'SELECT MAX(verse) as total_verses FROM verses WHERE book_id = ? AND chapter = ?',
+      [bookId, chapter]
+    );
+    return row?.total_verses || 0;
+  } catch (error) {
+    console.warn('getChapterVerseCount warning:', error);
+    return 0;
+  }
+}
+
+/**
  * Fetch all dictionary words for fast token matching in the reader
  */
 export async function getAllDictionaryWords(

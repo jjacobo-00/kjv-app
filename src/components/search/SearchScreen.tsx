@@ -42,6 +42,8 @@ export const SearchScreen: React.FC<Props> = ({
   const [loading, setLoading] = useState(false);
   const [searchOffset, setSearchOffset] = useState(0);
 
+  const bookVersesFlatListRef = useRef<FlatList>(null);
+
   useEffect(() => {
     getBooks(db).then(setBooks).catch(console.error);
     getTopics(db).then(setTopics).catch(console.error);
@@ -109,6 +111,27 @@ export const SearchScreen: React.FC<Props> = ({
       setBookVerses([]);
     }
   }, [activeBook?.id, parsedRef?.chapter, parsedRef?.isBookOnly, selectedBookOverride]);
+
+  // Auto-scroll chapter preview to targeted verse when reference with verse is searched (e.g. "cor 2:8")
+  useEffect(() => {
+    if (parsedRef?.verse && bookVerses.length > 0) {
+      const vIdx = bookVerses.findIndex((v) => v.verse === parsedRef.verse);
+      if (vIdx !== -1) {
+        const timer = setTimeout(() => {
+          try {
+            bookVersesFlatListRef.current?.scrollToIndex({
+              index: vIdx,
+              animated: true,
+              viewPosition: 0.25,
+            });
+          } catch {
+            // Layout measurement fallback
+          }
+        }, 120);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [parsedRef?.verse, bookVerses]);
 
   const searchRequestIdRef = useRef(0);
   const [searchTestament, setSearchTestament] = useState<'ALL' | 'OT' | 'NT'>('ALL');
@@ -589,10 +612,20 @@ export const SearchScreen: React.FC<Props> = ({
       {/* Mode A: Direct Book / Reference Verses List */}
       {activeBook && !showKeywordFallback && !loading ? (
         <FlatList
+          ref={bookVersesFlatListRef}
           data={bookVerses}
           keyboardShouldPersistTaps="handled"
           keyExtractor={(item) => item.id.toString()}
           contentContainerStyle={styles.resultsList}
+          onScrollToIndexFailed={(info) => {
+            setTimeout(() => {
+              bookVersesFlatListRef.current?.scrollToIndex({
+                index: info.index,
+                animated: true,
+                viewPosition: 0.25,
+              });
+            }, 100);
+          }}
           renderItem={({ item }) => {
             const isTargetVerse = parsedRef?.verse === item.verse;
             return (
