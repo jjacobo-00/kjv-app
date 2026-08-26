@@ -39,7 +39,6 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "postinstall": "node scripts/fix-swift-tools.js",
     "eas-build-pre-install": "npm config set legacy-peer-deps true"
   },
   "private": true

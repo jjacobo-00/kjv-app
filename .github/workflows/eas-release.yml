@@ -68,6 +68,14 @@ jobs:
       - name: ⬇️ Checkout repository
         uses: actions/checkout@v4
 
+      - name: 🍏 Select Xcode 26 (Swift 6.2 required by Expo SDK 57)
+        run: |
+          echo "=== Available Xcode versions ==="
+          ls /Applications | grep Xcode || true
+          echo ""
+          echo "Selecting Xcode 26..."
+          sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer
+
       - name: 🍏 Verify Xcode & Simulator Environment
         run: |
           echo "=== Xcode version ==="
