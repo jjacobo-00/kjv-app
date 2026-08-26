@@ -106,11 +106,35 @@ jobs:
         run: |
           eas build --platform ios --profile preview-simulator --local --output ./Holy-Bible-KJV-iOS-Simulator.tar.gz --non-interactive
 
-      - name: 📦 Upload iOS Artifact
+      - name: 📱 Build Physical Device IPA for Sideloadly (Unsigned ARM64)
+        run: |
+          cd ios
+          xcodebuild -workspace HolyBibleKJV.xcworkspace \
+            -scheme HolyBibleKJV \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            PROVISIONING_PROFILE="" \
+            -derivedDataPath ./build
+          mkdir -p Payload
+          cp -r ./build/Build/Products/Release-iphoneos/HolyBibleKJV.app Payload/
+          zip -r ../Holy-Bible-KJV.ipa Payload
+          cd ..
+
+      - name: 📦 Upload iOS Simulator Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ios-simulator
           path: ./Holy-Bible-KJV-iOS-Simulator.tar.gz
+
+      - name: 📦 Upload iOS Device IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: ./Holy-Bible-KJV.ipa
 
   # ==========================================
   # 🚀 JOB 3: Publish Unified GitHub Release
@@ -132,6 +156,7 @@ jobs:
         with:
           files: |
             ./release-assets/Holy-Bible-KJV.apk
+            ./release-assets/Holy-Bible-KJV.ipa
             ./release-assets/Holy-Bible-KJV-iOS-Simulator.tar.gz
           name: Release ${{ github.event.inputs.version || github.ref_name }}
           tag_name: ${{ github.event.inputs.version || github.ref_name }}
