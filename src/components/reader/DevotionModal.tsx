@@ -66,6 +66,7 @@ export const DevotionModal: React.FC<Props> = ({
   const [reflection, setReflection] = useState('');
   const [connectedVerses, setConnectedVerses] = useState<ConnectedVerse[]>([]);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [customTagInput, setCustomTagInput] = useState('');
   const [verseSearchQuery, setVerseSearchQuery] = useState('');
   const [isAddingVerse, setIsAddingVerse] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -85,6 +86,7 @@ export const DevotionModal: React.FC<Props> = ({
         setSelectedTags([]);
       }
       setVerseSearchQuery('');
+      setCustomTagInput('');
     }
   }, [visible, verse, existingDevotion]);
 
@@ -103,6 +105,29 @@ export const DevotionModal: React.FC<Props> = ({
     setSelectedTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
     );
+  };
+
+  const handleAddCustomTag = () => {
+    const cleaned = customTagInput.trim().replace(/^#+/, '').trim();
+    if (!cleaned) return;
+
+    if (selectedTags.some((t) => t.toLowerCase() === cleaned.toLowerCase())) {
+      setCustomTagInput('');
+      return;
+    }
+
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch {}
+    setSelectedTags((prev) => [...prev, cleaned]);
+    setCustomTagInput('');
+  };
+
+  const handleRemoveTag = (tagToRemove: string) => {
+    try {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    } catch {}
+    setSelectedTags((prev) => prev.filter((t) => t !== tagToRemove));
   };
 
   const handleAddConnectedVerse = async () => {
@@ -446,7 +471,7 @@ export const DevotionModal: React.FC<Props> = ({
               ) : null}
             </View>
 
-            {/* Quick Themes / Tags */}
+            {/* Tags & Themes Section */}
             <View style={styles.section}>
               <View style={styles.sectionLabelRow}>
                 <Tag size={13} color={palette.accent} style={{ marginRight: 4 }} />
@@ -454,6 +479,63 @@ export const DevotionModal: React.FC<Props> = ({
                   TAGS & THEMES
                 </Text>
               </View>
+
+              {/* Custom Tag Input Field */}
+              <View style={[styles.customTagInputRow, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+                <Text style={[styles.tagPrefix, { color: palette.accent }]}>#</Text>
+                <TextInput
+                  placeholder="Add custom tag (e.g. 'Healing', 'Family')..."
+                  placeholderTextColor={palette.textMuted}
+                  value={customTagInput}
+                  onChangeText={setCustomTagInput}
+                  onSubmitEditing={handleAddCustomTag}
+                  returnKeyType="done"
+                  style={[styles.customTagTextInput, { color: palette.textPrimary }]}
+                />
+                {customTagInput.trim().length > 0 && (
+                  <TouchableOpacity
+                    onPress={handleAddCustomTag}
+                    style={[styles.addCustomTagBtn, { backgroundColor: palette.accent }]}
+                    accessibilityLabel="Add custom tag"
+                  >
+                    <Plus size={14} color={palette.accentForeground} />
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {/* Active Selected Tags */}
+              {selectedTags.length > 0 ? (
+                <View style={{ marginBottom: 12 }}>
+                  <Text style={[styles.subSectionLabel, { color: palette.textSecondary }]}>
+                    ACTIVE TAGS ({selectedTags.length})
+                  </Text>
+                  <View style={styles.tagsContainer}>
+                    {selectedTags.map((tag) => (
+                      <TouchableOpacity
+                        key={tag}
+                        onPress={() => handleRemoveTag(tag)}
+                        style={[
+                          styles.activeTagChip,
+                          {
+                            backgroundColor: palette.accent,
+                            borderColor: palette.accent,
+                          },
+                        ]}
+                      >
+                        <Text style={[styles.activeTagChipText, { color: palette.accentForeground }]}>
+                          #{tag}
+                        </Text>
+                        <X size={12} color={palette.accentForeground} style={{ marginLeft: 4 }} />
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+
+              {/* Preset Tag Suggestions */}
+              <Text style={[styles.subSectionLabel, { color: palette.textSecondary }]}>
+                PRESET SUGGESTIONS
+              </Text>
               <View style={styles.tagsContainer}>
                 {PRESET_TAGS.map((tag) => {
                   const isSelected = selectedTags.includes(tag);
@@ -464,7 +546,7 @@ export const DevotionModal: React.FC<Props> = ({
                       style={[
                         styles.tagChip,
                         {
-                          backgroundColor: isSelected ? palette.accent : palette.surface,
+                          backgroundColor: isSelected ? palette.accentSubtle : palette.surface,
                           borderColor: isSelected ? palette.accent : palette.border,
                         },
                       ]}
@@ -473,12 +555,12 @@ export const DevotionModal: React.FC<Props> = ({
                         style={[
                           styles.tagChipText,
                           {
-                            color: isSelected ? palette.accentForeground : palette.textSecondary,
+                            color: isSelected ? palette.accent : palette.textSecondary,
                             fontWeight: isSelected ? '700' : '500',
                           },
                         ]}
                       >
-                        #{tag}
+                        {isSelected ? '✓ ' : '+ '}#{tag}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -651,6 +733,51 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
+  },
+  customTagInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    height: 42,
+    borderRadius: 10,
+    borderWidth: 1,
+    marginBottom: 12,
+  },
+  tagPrefix: {
+    fontSize: 16,
+    fontWeight: '800',
+    marginRight: 6,
+  },
+  customTagTextInput: {
+    flex: 1,
+    fontSize: 13,
+    height: '100%',
+  },
+  addCustomTagBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginLeft: 6,
+  },
+  subSectionLabel: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+    marginBottom: 8,
+  },
+  activeTagChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  activeTagChipText: {
+    fontSize: 12,
+    fontWeight: '700',
   },
   tagChip: {
     paddingHorizontal: 12,
