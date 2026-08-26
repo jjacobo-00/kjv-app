@@ -108,6 +108,7 @@ jobs:
 
       - name: 📱 Build Physical Device IPA for Sideloadly (Unsigned ARM64)
         run: |
+          npx expo prebuild --platform ios --clean
           cd ios
           xcodebuild -workspace HolyBibleKJV.xcworkspace \
             -scheme HolyBibleKJV \
