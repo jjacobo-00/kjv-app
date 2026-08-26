@@ -18,6 +18,7 @@ import { BookPickerModal } from './BookPickerModal';
 import { InlineWordTooltip } from './InlineWordTooltip';
 import { WordStudyModal } from './WordStudyModal';
 import { DevotionModal } from './DevotionModal';
+import { DevotionsListModal } from './DevotionsListModal';
 
 interface Props {
   onNavigateTab?: (tab: ActiveTab, payload?: string) => void;
@@ -50,6 +51,7 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
   // Modals & Floating Tooltip State
   const [bookPickerVisible, setBookPickerVisible] = useState(false);
   const [typographyVisible, setTypographyVisible] = useState(false);
+  const [devotionsListVisible, setDevotionsListVisible] = useState(false);
   const [activeTooltipWord, setActiveTooltipWord] = useState<ArchaicWord | null>(null);
   const [wordStudyVisible, setWordStudyVisible] = useState(false);
   const [devotionModalVisible, setDevotionModalVisible] = useState(false);
@@ -299,6 +301,7 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
         showReaderControls
         onOpenBookPicker={() => setBookPickerVisible(true)}
         onOpenTypography={() => setTypographyVisible(true)}
+        onOpenDevotionsList={() => setDevotionsListVisible(true)}
         onToggleAudio={handleToggleAudio}
       />
 
@@ -431,7 +434,17 @@ export const ReaderScreen: React.FC<Props> = ({ onNavigateTab }) => {
         onClose={() => setDevotionModalVisible(false)}
       />
 
-      {/* Book & Typography Modals */}
+      {/* Book, Devotions & Typography Modals */}
+      <DevotionsListModal
+        visible={devotionsListVisible}
+        onClose={() => setDevotionsListVisible(false)}
+        onSelectDevotionPassage={(bId, bName, ch, v) => {
+          setActiveTooltipWord(null);
+          setSelectedVerse(v);
+          setBookAndChapter(bId, bName, ch, v);
+        }}
+      />
+
       <BookPickerModal
         visible={bookPickerVisible}
         books={books}

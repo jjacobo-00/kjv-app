@@ -1,4 +1,4 @@
-name: Build & Publish Multi-Platform Release (Android & iOS)
+name: Build & Publish Android Release (APK)
 
 on:
   push:
@@ -58,107 +58,25 @@ jobs:
           path: ./Holy-Bible-KJV.apk
 
   # ==========================================
-  # 🍏 JOB 2: Build iOS Simulator App on macOS
-  # ==========================================
-  build-ios:
-    name: 🍏 Build iOS Simulator App
-    runs-on: macos-15
-
-    steps:
-      - name: ⬇️ Checkout repository
-        uses: actions/checkout@v4
-
-      - name: 🍏 Select Xcode 26 (Swift 6.2 required by Expo SDK 57)
-        run: |
-          echo "=== Available Xcode versions ==="
-          ls /Applications | grep Xcode || true
-          echo ""
-          echo "Selecting Xcode 26..."
-          sudo xcode-select -s /Applications/Xcode_26.2.app/Contents/Developer
-
-      - name: 🍏 Verify Xcode & Simulator Environment
-        run: |
-          echo "=== Xcode version ==="
-          xcodebuild -version
-          echo ""
-          echo "=== Swift version ==="
-          swift --version
-          echo ""
-          echo "=== Available simulator runtimes ==="
-          xcrun simctl list runtimes || true
-
-      - name: 🟢 Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: 'npm'
-
-      - name: 📦 Install dependencies
-        run: npm ci
-
-      - name: 🚀 Setup Expo & EAS CLI
-        uses: expo/expo-github-action@v8
-        with:
-          eas-version: latest
-          token: ${{ secrets.EXPO_TOKEN }}
-
-      - name: 🍎 Build iOS Simulator Binary on GitHub macOS Runner (Free)
-        run: |
-          eas build --platform ios --profile preview-simulator --local --output ./Holy-Bible-KJV-iOS-Simulator.tar.gz --non-interactive
-
-      - name: 📱 Build Physical Device IPA for Sideloadly (Unsigned ARM64)
-        run: |
-          npx expo prebuild --platform ios --clean
-          cd ios
-          xcodebuild -workspace HolyBibleKJV.xcworkspace \
-            -scheme HolyBibleKJV \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            PROVISIONING_PROFILE="" \
-            -derivedDataPath ./build
-          mkdir -p Payload
-          cp -r ./build/Build/Products/Release-iphoneos/HolyBibleKJV.app Payload/
-          zip -r ../Holy-Bible-KJV.ipa Payload
-          cd ..
-
-      - name: 📦 Upload iOS Simulator Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-simulator
-          path: ./Holy-Bible-KJV-iOS-Simulator.tar.gz
-
-      - name: 📦 Upload iOS Device IPA Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: ios-ipa
-          path: ./Holy-Bible-KJV.ipa
-
-  # ==========================================
-  # 🚀 JOB 3: Publish Unified GitHub Release
+  # 🚀 JOB 2: Publish GitHub Release
   # ==========================================
   create-release:
     name: 🚀 Publish GitHub Release
-    needs: [build-android, build-ios]
+    needs: [build-android]
     runs-on: ubuntu-latest
 
     steps:
-      - name: ⬇️ Download all build artifacts
+      - name: ⬇️ Download Android build artifact
         uses: actions/download-artifact@v4
         with:
           path: ./release-assets
           merge-multiple: true
 
-      - name: 🚀 Create GitHub Release & Upload Binaries
+      - name: 🚀 Create GitHub Release & Upload APK
         uses: softprops/action-gh-release@v2
         with:
           files: |
             ./release-assets/Holy-Bible-KJV.apk
-            ./release-assets/Holy-Bible-KJV.ipa
-            ./release-assets/Holy-Bible-KJV-iOS-Simulator.tar.gz
           name: Release ${{ github.event.inputs.version || github.ref_name }}
           tag_name: ${{ github.event.inputs.version || github.ref_name }}
           draft: false

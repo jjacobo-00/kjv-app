@@ -88,20 +88,18 @@ npx.cmd eas-cli build --platform ios --profile production
 
 ---
 
-## 🤖🍏 3. Automated GitHub Actions CI/CD (Multi-Platform Releases)
+## 🤖 3. Automated GitHub Actions CI/CD (Android Release & PWA)
 
-The repository is configured with [`.github/workflows/eas-release.yml`](file:///.github/workflows/eas-release.yml) to automatically compile and release **both Android and iOS** simultaneously on GitHub without exhausting EAS build limits.
+The repository is configured with automated GitHub Actions workflows:
 
-### How to Trigger an Automated Release:
-1. Create and push a version tag:
-   ```powershell
-   git tag v1.2.0
-   git push origin v1.2.0
-   ```
-2. Alternatively, go to the **GitHub Actions** tab in your repository, select **"Build & Publish Multi-Platform Release (Android & iOS)"**, and click **"Run workflow"**.
+### A. Android Release Workflow ([`eas-release.yml`](file:///.github/workflows/eas-release.yml))
+Triggered automatically on every version tag (e.g. `v1.2.0`) or via manual trigger:
+1. **Ubuntu Runner**: Compiles `Holy-Bible-KJV.apk` (Android APK) via local EAS CLI runner.
+2. **Release Publisher**: Publishes a new **GitHub Release** and attaches `Holy-Bible-KJV.apk` with auto-generated release notes.
 
-### What GitHub Actions Automatically Does:
-1. **Ubuntu Runner**: Compiles `Holy-Bible-KJV.apk` (Android).
-2. **macOS Runner**: Compiles `Holy-Bible-KJV-iOS-Simulator.tar.gz` (iOS Simulator).
-3. **Release Publisher**: Bundles both binaries into a published **GitHub Release** with auto-generated changelogs.
+### B. Progressive Web App (PWA) Deployment ([`deploy-pwa.yml`](file:///.github/workflows/deploy-pwa.yml))
+Triggered on every push to `main`:
+1. Compiles the web build with SQLite WebAssembly (`wa-sqlite`).
+2. Deploys live to **GitHub Pages** (`https://jjacobo-00.github.io/kjv-app/`).
+3. iOS and desktop users can install the app with 1 tap via Safari **"Add to Home Screen"** for free without certificate expiration.
 

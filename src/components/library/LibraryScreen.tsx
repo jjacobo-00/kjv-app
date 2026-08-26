@@ -35,11 +35,34 @@ export const LibraryScreen: React.FC<Props> = ({ onNavigateTab }) => {
   const [selectedColorFilter, setSelectedColorFilter] = useState<string | null>(null);
   const [editingDevotion, setEditingDevotion] = useState<DevotionItem | null>(null);
   const [devotionModalVisible, setDevotionModalVisible] = useState(false);
+  const [devotionSearchQuery, setDevotionSearchQuery] = useState('');
+  const [selectedDevotionTag, setSelectedDevotionTag] = useState<string | null>(null);
 
   const highlightsList: HighlightItem[] = Object.values(highlights);
   const filteredHighlights = selectedColorFilter
     ? highlightsList.filter((h) => h.color === selectedColorFilter)
     : highlightsList;
+
+  const allUniqueDevotionTags = useMemo(() => {
+    const set = new Set<string>();
+    devotions.forEach((d) => d.tags?.forEach((t) => set.add(t)));
+    return Array.from(set);
+  }, [devotions]);
+
+  const filteredDevotions = useMemo(() => {
+    return devotions.filter((d) => {
+      const matchesTag = !selectedDevotionTag || (d.tags && d.tags.includes(selectedDevotionTag));
+      if (!matchesTag) return false;
+      if (!devotionSearchQuery.trim()) return true;
+      const q = devotionSearchQuery.toLowerCase();
+      return (
+        `${d.bookName} ${d.chapter}:${d.verse}`.toLowerCase().includes(q) ||
+        (d.title && d.title.toLowerCase().includes(q)) ||
+        d.reflection.toLowerCase().includes(q) ||
+        d.verseText.toLowerCase().includes(q)
+      );
+    });
+  }, [devotions, devotionSearchQuery, selectedDevotionTag]);
 
   const handleManualSync = async () => {
     setSyncing(true);

@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, TouchableOpacity, Modal, StyleSheet, FlatList, TextInput, ScrollView, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
-import { X, Search, ChevronLeft, BookOpen, ExternalLink } from 'lucide-react-native';
+import { X, Search, ChevronLeft, BookOpen, ExternalLink, PenTool } from 'lucide-react-native';
 import { useThemeStore } from '../../store/useThemeStore';
+import { useUserDataStore } from '../../store/useUserDataStore';
 import { Book, Testament } from '../../types';
 import { getChapterVerseCount } from '../../db/sqlite';
 import { parseScriptureReference } from '../../utils/referenceParser';
@@ -17,6 +18,8 @@ interface Props {
   onClose: () => void;
 }
 
+type PickerFilter = Testament | 'DEVOTIONS';
+
 export const BookPickerModal: React.FC<Props> = ({
   visible,
   books,
@@ -27,13 +30,35 @@ export const BookPickerModal: React.FC<Props> = ({
 }) => {
   const db = useSQLiteContext();
   const { palette } = useThemeStore();
+  const { devotions } = useUserDataStore();
 
-  const [activeTestament, setActiveTestament] = useState<Testament>('OT');
+  const [activeTestament, setActiveTestament] = useState<PickerFilter>('OT');
   const [selectedBook, setSelectedBook] = useState<Book | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
   const [verseCount, setVerseCount] = useState<number>(0);
   const [loadingVerses, setLoadingVerses] = useState<boolean>(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Map devotions count per book
+  const devotionsCountByBook = useMemo(() => {
+    const map: Record<number, number> = {};
+    devotions.forEach((d) => {
+      map[d.bookId] = (map[d.bookId] || 0) + 1;
+    });
+    return map;
+  }, [devotions]);
+
+  // Map devotions count per chapter for current selected book
+  const devotionsCountByChapter = useMemo(() => {
+    if (!selectedBook) return {};
+    const map: Record<number, number> = {};
+    devotions
+      .filter((d) => d.bookId === selectedBook.id)
+      .forEach((d) => {
+        map[d.chapter] = (map[d.chapter] || 0) + 1;
+      });
+    return map;
+  }, [devotions, selectedBook]);
 
   // Sync initial book and testament with current book when opened
   useEffect(() => {
@@ -74,12 +99,16 @@ export const BookPickerModal: React.FC<Props> = ({
   };
 
   const filteredBooks = books.filter((b) => {
-    const matchesTestament = b.testament === activeTestament;
+    const matchesFilter =
+      activeTestament === 'DEVOTIONS'
+        ? (devotionsCountByBook[b.id] || 0) > 0
+        : b.testament === activeTestament;
+
     const matchesSearch =
       searchQuery.trim().length === 0 ||
       b.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       b.abbreviation.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesTestament && matchesSearch;
+    return matchesFilter && matchesSearch;
   });
 
   const chaptersArray = Array.from({ length: currentSelected?.totalChapters || 1 }, (_, i) => i + 1);
@@ -118,7 +147,7 @@ export const BookPickerModal: React.FC<Props> = ({
                 { color: activeTestament === 'OT' ? palette.accentForeground : palette.textSecondary },
               ]}
             >
-              Old Testament (39)
+              OT (39)
             </Text>
           </TouchableOpacity>
 
@@ -139,7 +168,28 @@ export const BookPickerModal: React.FC<Props> = ({
                 { color: activeTestament === 'NT' ? palette.accentForeground : palette.textSecondary },
               ]}
             >
-              New Testament (27)
+              NT (27)
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.segmentBtn,
+              activeTestament === 'DEVOTIONS' ? { backgroundColor: palette.accent } : null,
+            ]}
+            onPress={() => {
+              setActiveTestament('DEVOTIONS');
+              const firstDevotionBook = books.find((b) => (devotionsCountByBook[b.id] || 0) > 0);
+              if (firstDevotionBook) handleBookChange(firstDevotionBook);
+            }}
+          >
+            <Text
+              style={[
+                styles.segmentText,
+                { color: activeTestament === 'DEVOTIONS' ? palette.accentForeground : palette.textSecondary },
+              ]}
+            >
+              Devotions ({devotions.length})
             </Text>
           </TouchableOpacity>
         </View>
@@ -209,6 +259,7 @@ export const BookPickerModal: React.FC<Props> = ({
               showsVerticalScrollIndicator={false}
               renderItem={({ item }) => {
                 const isItemActive = currentSelected?.id === item.id;
+                const bookDevotionsCount = devotionsCountByBook[item.id] || 0;
                 return (
                   <TouchableOpacity
                     onPress={() => handleBookChange(item)}
@@ -219,19 +270,30 @@ export const BookPickerModal: React.FC<Props> = ({
                         : null,
                     ]}
                   >
-                    <Text
-                      style={[
-                        styles.bookName,
-                        {
-                          color: isItemActive ? palette.accent : palette.textPrimary,
-                          fontWeight: isItemActive ? '700' : '500',
-                        },
-                      ]}
-                      numberOfLines={1}
-                    >
-                      {item.name}
-                    </Text>
-                    <Text style={[styles.genreText, { color: palette.textMuted }]}>{item.genre}</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={[
+                          styles.bookName,
+                          {
+                            color: isItemActive ? palette.accent : palette.textPrimary,
+                            fontWeight: isItemActive ? '700' : '500',
+                          },
+                        ]}
+                        numberOfLines={1}
+                      >
+                        {item.name}
+                      </Text>
+                      <Text style={[styles.genreText, { color: palette.textMuted }]}>{item.genre}</Text>
+                    </View>
+
+                    {bookDevotionsCount > 0 && (
+                      <View style={[styles.devotionBadge, { backgroundColor: palette.accentSubtle }]}>
+                        <PenTool size={10} color={palette.accent} style={{ marginRight: 3 }} />
+                        <Text style={[styles.devotionBadgeText, { color: palette.accent }]}>
+                          {bookDevotionsCount}
+                        </Text>
+                      </View>
+                    )}
                   </TouchableOpacity>
                 );
               }}
@@ -283,22 +345,20 @@ export const BookPickerModal: React.FC<Props> = ({
                           onClose();
                         }
                       }}
-                      style={[
-                        styles.entireChapterBtn,
-                        { backgroundColor: palette.surface, borderColor: palette.border },
-                      ]}
+                      style={[styles.allChapterBtn, { backgroundColor: palette.accentSubtle, borderColor: palette.accent }]}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Read entire chapter ${selectedChapter}`}
                     >
-                      <BookOpen size={16} color={palette.accent} style={{ marginRight: 8 }} />
-                      <Text style={[styles.entireChapterText, { color: palette.accent }]}>
+                      <BookOpen size={14} color={palette.accent} style={{ marginRight: 6 }} />
+                      <Text style={[styles.allChapterText, { color: palette.accent }]}>
                         Read Entire Chapter {selectedChapter}
                       </Text>
                     </TouchableOpacity>
 
-                    <Text style={[styles.selectVerseLabel, { color: palette.textMuted }]}>
-                      OR SELECT A VERSE:
-                    </Text>
-
                     {/* Verses Grid */}
+                    <Text style={[styles.verseSubHeader, { color: palette.textSecondary }]}>
+                      Or select specific verse:
+                    </Text>
                     <View style={styles.squaresGrid}>
                       {versesArray.map((v) => {
                         return (
@@ -352,6 +412,7 @@ export const BookPickerModal: React.FC<Props> = ({
                     {chaptersArray.map((ch) => {
                       const isCurrent =
                         currentSelected?.id === currentBookId && ch === currentChapter;
+                      const chapterDevotionsCount = devotionsCountByChapter[ch] || 0;
                       return (
                         <TouchableOpacity
                           key={ch}
@@ -369,12 +430,20 @@ export const BookPickerModal: React.FC<Props> = ({
                               styles.squareNumber,
                               {
                                 color: isCurrent ? palette.accentForeground : palette.textPrimary,
-                                fontWeight: isCurrent ? '800' : '600',
+                                fontWeight: '700',
                               },
                             ]}
                           >
                             {ch}
                           </Text>
+                          {chapterDevotionsCount > 0 && (
+                            <View
+                              style={[
+                                styles.chapterDevotionIndicator,
+                                { backgroundColor: isCurrent ? palette.accentForeground : palette.accent },
+                              ]}
+                            />
+                          )}
                         </TouchableOpacity>
                       );
                     })}
@@ -473,6 +542,9 @@ const styles = StyleSheet.create({
     borderRightWidth: 1,
   },
   bookItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     paddingVertical: 12,
     paddingHorizontal: 12,
   },
@@ -482,6 +554,18 @@ const styles = StyleSheet.create({
   genreText: {
     fontSize: 11,
     marginTop: 2,
+  },
+  devotionBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 8,
+    marginLeft: 4,
+  },
+  devotionBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
   },
   rightColumn: {
     flex: 1,
@@ -518,7 +602,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     flex: 1,
   },
-  entireChapterBtn: {
+  allChapterBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -528,14 +612,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 12,
   },
-  entireChapterText: {
+  allChapterText: {
     fontSize: 13,
     fontWeight: '700',
   },
-  selectVerseLabel: {
-    fontSize: 10,
+  verseSubHeader: {
+    fontSize: 11,
     fontWeight: '700',
-    letterSpacing: 0.8,
+    letterSpacing: 0.6,
     marginBottom: 8,
   },
   gridContainer: {
@@ -547,6 +631,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   squareItem: {
+    position: 'relative',
     width: 42,
     height: 42,
     borderRadius: 8,
@@ -556,6 +641,14 @@ const styles = StyleSheet.create({
   },
   squareNumber: {
     fontSize: 14,
+  },
+  chapterDevotionIndicator: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   subLoadingContainer: {
     flex: 1,

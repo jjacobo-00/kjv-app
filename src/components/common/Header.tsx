@@ -1,12 +1,13 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Image } from 'react-native';
-import { ChevronDown, Type, Volume2, VolumeX, Moon, Sun } from 'lucide-react-native';
+import { ChevronDown, Type, Volume2, VolumeX, Moon, Sun, PenTool } from 'lucide-react-native';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useReaderStore } from '../../store/useReaderStore';
 
 interface Props {
   onOpenBookPicker?: () => void;
   onOpenTypography?: () => void;
+  onOpenDevotionsList?: () => void;
   onToggleAudio?: () => void;
   title?: string;
   subtitle?: string;
@@ -16,6 +17,7 @@ interface Props {
 export const Header: React.FC<Props> = ({
   onOpenBookPicker,
   onOpenTypography,
+  onOpenDevotionsList,
   onToggleAudio,
   title,
   subtitle,
@@ -62,6 +64,17 @@ export const Header: React.FC<Props> = ({
       )}
 
       <View style={styles.rightActions}>
+        {showReaderControls && onOpenDevotionsList ? (
+          <TouchableOpacity
+            style={[styles.iconButton, { backgroundColor: palette.surface }]}
+            onPress={onOpenDevotionsList}
+            accessibilityRole="button"
+            accessibilityLabel="Open My Devotions Journal"
+          >
+            <PenTool size={18} color={palette.textPrimary} />
+          </TouchableOpacity>
+        ) : null}
+
         {showReaderControls && onToggleAudio ? (
           <TouchableOpacity
             style={[styles.iconButton, { backgroundColor: palette.surface }]}
