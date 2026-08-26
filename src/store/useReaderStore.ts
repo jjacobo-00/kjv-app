@@ -21,6 +21,7 @@ interface ReaderState {
   lineHeightMultiplier: number;
   fontFamily: FontFamily;
   showRedLetters: boolean;
+  showArchaicUnderlines: boolean;
   isAudioPlaying: boolean;
   speakingVerseIndex: number | null;
   audioPitch: number;
@@ -42,6 +43,7 @@ interface ReaderState {
   setLineHeightMultiplier: (multiplier: number) => void;
   setFontFamily: (family: FontFamily) => void;
   setShowRedLetters: (show: boolean) => void;
+  setShowArchaicUnderlines: (show: boolean) => void;
   setAudioState: (isPlaying: boolean, verseIndex?: number | null) => void;
   setAudioPitch: (pitch: number) => void;
   setAudioRate: (rate: number) => void;
@@ -71,6 +73,7 @@ export const useReaderStore = create<ReaderState>()(
       lineHeightMultiplier: DEFAULT_TYPOGRAPHY.lineHeightMultiplier,
       fontFamily: DEFAULT_TYPOGRAPHY.fontFamily,
       showRedLetters: DEFAULT_TYPOGRAPHY.showRedLetters,
+      showArchaicUnderlines: true,
       isAudioPlaying: false,
       speakingVerseIndex: null,
       audioPitch: 0.86,
@@ -182,6 +185,10 @@ export const useReaderStore = create<ReaderState>()(
         set({ showRedLetters });
       },
 
+      setShowArchaicUnderlines: (showArchaicUnderlines: boolean) => {
+        set({ showArchaicUnderlines });
+      },
+
       setAudioState: (isAudioPlaying: boolean, speakingVerseIndex: number | null = null) => {
         set({ isAudioPlaying, speakingVerseIndex });
       },
@@ -211,6 +218,7 @@ export const useReaderStore = create<ReaderState>()(
         lineHeightMultiplier: state.lineHeightMultiplier,
         fontFamily: state.fontFamily,
         showRedLetters: state.showRedLetters,
+        showArchaicUnderlines: state.showArchaicUnderlines,
         audioPitch: state.audioPitch,
         audioRate: state.audioRate,
         selectedVoiceId: state.selectedVoiceId,

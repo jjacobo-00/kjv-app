@@ -30,7 +30,7 @@ export const VerseRow: React.FC<Props> = React.memo(
     onPressArchaicWord,
   }) => {
     const { palette } = useThemeStore();
-    const { fontSize, lineHeightMultiplier, fontFamily, showRedLetters } = useReaderStore();
+    const { fontSize, lineHeightMultiplier, fontFamily, showRedLetters, showArchaicUnderlines } = useReaderStore();
 
     const typographySettings = useMemo(
       () => ({
@@ -97,12 +97,13 @@ export const VerseRow: React.FC<Props> = React.memo(
                   }}
                   style={[
                     textStyle,
-                    {
-                      textDecorationLine: 'underline',
-                      textDecorationStyle: 'dashed',
-                      textDecorationColor: palette.accent,
-                      fontWeight: '600',
-                    },
+                    showArchaicUnderlines
+                      ? {
+                          textDecorationLine: 'underline',
+                          textDecorationColor: palette.accent + '70',
+                          fontWeight: '500',
+                        }
+                      : null,
                   ]}
                   accessibilityRole="button"
                   accessibilityLabel={`Archaic word: ${token.text}. Tap for definition.`}

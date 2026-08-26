@@ -34,6 +34,8 @@ export const TypographyModal: React.FC<Props> = ({ visible, onClose }) => {
     setFontFamily,
     showRedLetters,
     setShowRedLetters,
+    showArchaicUnderlines,
+    setShowArchaicUnderlines,
     audioPitch,
     audioRate,
     selectedVoiceId,
@@ -285,14 +287,28 @@ export const TypographyModal: React.FC<Props> = ({ visible, onClose }) => {
 
                 {/* Red Letter Words of Jesus Toggle */}
                 <View style={[styles.switchRow, { borderTopColor: palette.borderSubtle, borderTopWidth: 1, marginTop: 20 }]}>
-                  <View>
+                  <View style={{ flex: 1, marginRight: 12 }}>
                     <Text style={[styles.switchLabel, { color: palette.textPrimary }]}>Red Letter Bible</Text>
-                    <Text style={[styles.switchSubLabel, { color: palette.textSecondary }]}>Highlight the words of Jesus Christ</Text>
+                    <Text style={[styles.switchSubLabel, { color: palette.textSecondary }]}>Highlight the words of Jesus Christ in red</Text>
                   </View>
                   <Switch
                     value={showRedLetters}
                     onValueChange={setShowRedLetters}
                     thumbColor={showRedLetters ? palette.accent : '#F4F4F5'}
+                    trackColor={{ false: '#71717A', true: palette.accentSubtle }}
+                  />
+                </View>
+
+                {/* Archaic Word Underlines Toggle */}
+                <View style={[styles.switchRow, { borderTopColor: palette.borderSubtle, borderTopWidth: 1, marginTop: 12 }]}>
+                  <View style={{ flex: 1, marginRight: 12 }}>
+                    <Text style={[styles.switchLabel, { color: palette.textPrimary }]}>Word Study Underlines</Text>
+                    <Text style={[styles.switchSubLabel, { color: palette.textSecondary }]}>Show subtle underlines for archaic words & Greek/Hebrew terms</Text>
+                  </View>
+                  <Switch
+                    value={showArchaicUnderlines}
+                    onValueChange={setShowArchaicUnderlines}
+                    thumbColor={showArchaicUnderlines ? palette.accent : '#F4F4F5'}
                     trackColor={{ false: '#71717A', true: palette.accentSubtle }}
                   />
                 </View>
