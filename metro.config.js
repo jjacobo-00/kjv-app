@@ -2,7 +2,7 @@ const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
 
-// Add 'db' and 'sqlite' so Metro bundles the pre-packaged SQLite database asset in standalone APK builds
-config.resolver.assetExts.push('db', 'sqlite');
+// Add 'db', 'sqlite', and 'wasm' so Metro bundles the pre-packaged SQLite database asset and web WebAssembly worker
+config.resolver.assetExts.push('db', 'sqlite', 'wasm');
 
 module.exports = config;

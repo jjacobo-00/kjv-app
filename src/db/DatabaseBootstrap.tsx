@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, TouchableOpacity, Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import { Asset } from 'expo-asset';
 import { SQLiteProvider } from 'expo-sqlite';
@@ -20,6 +20,14 @@ export const DatabaseBootstrap: React.FC<Props> = ({ children }) => {
     try {
       setError(null);
       setIsReady(false);
+
+      // On Web, SQLiteProvider handles asset downloading via wasm worker
+      if (Platform.OS === 'web') {
+        setStatusText('Ready!');
+        setIsReady(true);
+        return;
+      }
+
       setStatusText('Setting up Scripture database...');
 
       const dbDir = `${FileSystem.documentDirectory}SQLite/`;
@@ -90,10 +98,13 @@ export const DatabaseBootstrap: React.FC<Props> = ({ children }) => {
   return (
     <SQLiteProvider
       databaseName={DB_NAME}
+      assetSource={Platform.OS === 'web' ? { assetId: require('../../assets/databases/kjv.db') } : undefined}
       onInit={async (db) => {
         try {
-          // Enable WAL mode for high-performance reading
-          await db.execAsync('PRAGMA journal_mode = WAL;');
+          if (Platform.OS !== 'web') {
+            // Enable WAL mode for high-performance reading on native
+            await db.execAsync('PRAGMA journal_mode = WAL;');
+          }
           await db.execAsync('PRAGMA foreign_keys = ON;');
         } catch (err) {
           console.warn('DB onInit warning:', err);
