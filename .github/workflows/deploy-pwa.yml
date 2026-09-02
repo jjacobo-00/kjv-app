@@ -26,6 +26,12 @@ jobs:
       - name: ⬇️ Checkout repository
         uses: actions/checkout@v4
 
+      - name: ⚙️ Setup GitHub Pages
+        id: pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
       - name: 🟢 Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -37,9 +43,6 @@ jobs:
 
       - name: 🌐 Export Progressive Web App
         run: npx expo export --platform web
-
-      - name: ⚙️ Setup GitHub Pages
-        uses: actions/configure-pages@v5
 
       - name: 📤 Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
