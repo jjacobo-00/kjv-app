@@ -22,9 +22,9 @@ export function setupGlobalCrashHandler(): void {
   if (isHandlerConfigured) return;
   isHandlerConfigured = true;
 
-  const defaultHandler = (global as any).ErrorUtils?.getGlobalHandler?.();
+  const defaultHandler = (globalThis as any).ErrorUtils?.getGlobalHandler?.();
 
-  (global as any).ErrorUtils?.setGlobalHandler?.(async (error: any, isFatal?: boolean) => {
+  (globalThis as any).ErrorUtils?.setGlobalHandler?.(async (error: any, isFatal?: boolean) => {
     const report: CrashReport = {
       timestamp: new Date().toISOString(),
       isFatal: !!isFatal,

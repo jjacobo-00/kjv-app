@@ -1,12 +1,26 @@
-import React, { useState } from 'react';
-import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, Share } from 'react-native';
+import React, { useState, useMemo } from 'react';
+import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, Share, TextInput } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { Bookmark, Highlighter, Trash2, CloudCheck, Flame, BookOpen, PenTool, Share2, Sparkles, Link2, Edit3 } from 'lucide-react-native';
+import {
+  Bookmark,
+  Highlighter,
+  Trash2,
+  CloudCheck,
+  Flame,
+  BookOpen,
+  PenTool,
+  Share2,
+  Sparkles,
+  Link2,
+  Edit3,
+  Search,
+  X,
+} from 'lucide-react-native';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useReaderStore } from '../../store/useReaderStore';
 import { useUserDataStore } from '../../store/useUserDataStore';
 import { syncEngine } from '../../services/syncEngine';
-import { ActiveTab, BookmarkItem, DevotionItem, HighlightItem } from '../../types';
+import { ActiveTab, BookmarkItem, DevotionItem, HighlightItem, ConnectedVerse } from '../../types';
 import { Header } from '../common/Header';
 import { DevotionModal } from '../reader/DevotionModal';
 
@@ -260,21 +274,91 @@ export const LibraryScreen: React.FC<Props> = ({ onNavigateTab }) => {
 
       {/* Devotions Tab Content */}
       {activeSubTab === 'devotions' ? (
-        <FlatList
-          data={devotions}
-          keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listContainer}
-          showsVerticalScrollIndicator={false}
-          ListEmptyComponent={
-            <View style={styles.emptyState}>
-              <PenTool size={40} color={palette.textMuted} style={{ marginBottom: 12 }} />
-              <Text style={[styles.emptyTitle, { color: palette.textPrimary }]}>No Devotions Yet</Text>
-              <Text style={[styles.emptySubtitle, { color: palette.textSecondary }]}>
-                Select any verse in the reader and tap "Devotion" to write personal reflections, prayers, and insights.
-              </Text>
+        <View style={{ flex: 1 }}>
+          {/* Devotions Search & Tag Filter Bar */}
+          {devotions.length > 0 && (
+            <View style={styles.devotionsSearchSection}>
+              <View style={[styles.devotionSearchBox, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+                <Search size={15} color={palette.textSecondary} style={{ marginRight: 8 }} />
+                <TextInput
+                  placeholder="Search devotions by keyword, topic, or scripture..."
+                  placeholderTextColor={palette.textMuted}
+                  value={devotionSearchQuery}
+                  onChangeText={setDevotionSearchQuery}
+                  style={[styles.devotionSearchInput, { color: palette.textPrimary }]}
+                />
+                {devotionSearchQuery.length > 0 && (
+                  <TouchableOpacity onPress={() => setDevotionSearchQuery('')} style={{ padding: 4 }}>
+                    <X size={14} color={palette.textMuted} />
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {allUniqueDevotionTags.length > 0 && (
+                <View style={styles.devotionTagFilterRow}>
+                  <TouchableOpacity
+                    onPress={() => setSelectedDevotionTag(null)}
+                    style={[
+                      styles.devotionFilterChip,
+                      !selectedDevotionTag ? { backgroundColor: palette.accent } : { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1 },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.devotionFilterChipText,
+                        { color: !selectedDevotionTag ? palette.accentForeground : palette.textSecondary },
+                      ]}
+                    >
+                      All Tags
+                    </Text>
+                  </TouchableOpacity>
+
+                  {allUniqueDevotionTags.map((tag: string) => {
+                    const isSelected = selectedDevotionTag === tag;
+                    return (
+                      <TouchableOpacity
+                        key={tag}
+                        onPress={() => setSelectedDevotionTag(isSelected ? null : tag)}
+                        style={[
+                          styles.devotionFilterChip,
+                          isSelected ? { backgroundColor: palette.accent } : { backgroundColor: palette.surface, borderColor: palette.border, borderWidth: 1 },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.devotionFilterChipText,
+                            { color: isSelected ? palette.accentForeground : palette.textSecondary },
+                          ]}
+                        >
+                          #{tag}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
             </View>
-          }
-          renderItem={({ item }) => (
+          )}
+
+          <FlatList
+            data={filteredDevotions}
+            keyExtractor={(item) => item.id}
+            contentContainerStyle={styles.listContainer}
+            showsVerticalScrollIndicator={false}
+            ListEmptyComponent={
+              <View style={styles.emptyState}>
+                <PenTool size={40} color={palette.textMuted} style={{ marginBottom: 12 }} />
+                <Text style={[styles.emptyTitle, { color: palette.textPrimary }]}>
+                  {devotionSearchQuery || selectedDevotionTag ? 'No Matching Devotions' : 'No Devotions Yet'}
+                </Text>
+                <Text style={[styles.emptySubtitle, { color: palette.textSecondary }]}>
+                  {devotionSearchQuery || selectedDevotionTag
+                    ? 'Try adjusting your search terms or clearing the selected tag filter.'
+                    : 'Select any verse in the reader and tap "Devotion" to write personal reflections, prayers, and insights.'}
+                </Text>
+              </View>
+            }
+            renderItem={({ item }) => (
             <View
               style={[
                 styles.devotionCard,
@@ -331,7 +415,7 @@ export const LibraryScreen: React.FC<Props> = ({ onNavigateTab }) => {
                     <Text style={[styles.devotionSectionLabel, { color: palette.accent }]}>CONNECTED VERSES</Text>
                   </View>
                   <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-                    {item.connectedVerses.map((cv, idx) => (
+                    {item.connectedVerses.map((cv: ConnectedVerse, idx: number) => (
                       <TouchableOpacity
                         key={`${cv.bookId}_${cv.chapter}_${cv.verse}_${idx}`}
                         onPress={() => handleJumpToVerse(cv.bookId, cv.bookName, cv.chapter, cv.verse)}
@@ -350,7 +434,7 @@ export const LibraryScreen: React.FC<Props> = ({ onNavigateTab }) => {
               {/* Tags if set */}
               {item.tags && item.tags.length > 0 ? (
                 <View style={styles.devotionTagsRow}>
-                  {item.tags.map((t) => (
+                  {item.tags.map((t: string) => (
                     <View key={t} style={[styles.devotionTagPill, { backgroundColor: palette.surface, borderColor: palette.border }]}>
                       <Text style={[styles.devotionTagText, { color: palette.textSecondary }]}>#{t}</Text>
                     </View>
@@ -400,6 +484,7 @@ export const LibraryScreen: React.FC<Props> = ({ onNavigateTab }) => {
             </View>
           )}
         />
+        </View>
       ) : null}
 
       {/* Editing Devotion Modal */}
@@ -866,5 +951,37 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  devotionsSearchSection: {
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  devotionSearchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    height: 40,
+    borderRadius: 10,
+    borderWidth: 1,
+  },
+  devotionSearchInput: {
+    flex: 1,
+    fontSize: 13,
+  },
+  devotionTagFilterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginTop: 8,
+  },
+  devotionFilterChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  devotionFilterChipText: {
+    fontSize: 12,
+    fontWeight: '600',
   },
 });
