@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Share } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import * as Haptics from 'expo-haptics';
+import { triggerHaptic } from '../../utils/haptics';
 import { Bookmark, BookmarkCheck, Copy, Share2, Sparkles, X, Volume2, Check, PenTool, BookOpen, RotateCcw } from 'lucide-react-native';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useUserDataStore } from '../../store/useUserDataStore';
@@ -52,9 +52,7 @@ export const VerseActionBar: React.FC<Props> = ({
   const existingDevotion = devotions.find((d) => d.verseId === selectedVerse.id);
 
   const handleCopy = async () => {
-    try {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch {}
+    triggerHaptic.success();
     const citation = `${bookName} ${selectedVerse.chapter}:${selectedVerse.verse} - "${selectedVerse.text}" (KJV)`;
     await Clipboard.setStringAsync(citation);
     setCopied(true);
@@ -62,9 +60,7 @@ export const VerseActionBar: React.FC<Props> = ({
   };
 
   const handleShare = () => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {}
+    triggerHaptic.impactLight();
     const citation = `${bookName} ${selectedVerse.chapter}:${selectedVerse.verse}\n\n"${selectedVerse.text}"\n\n— King James Bible (KJV)`;
     Share.share({
       message: citation,
@@ -73,9 +69,7 @@ export const VerseActionBar: React.FC<Props> = ({
   };
 
   const handleToggleBookmark = () => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {}
+    triggerHaptic.impactLight();
     if (existingBookmark) {
       removeBookmark(existingBookmark.id);
     } else {
@@ -91,9 +85,7 @@ export const VerseActionBar: React.FC<Props> = ({
   };
 
   const handleHighlight = (colorKey: 'yellow' | 'green' | 'blue' | 'pink' | 'purple') => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {}
+    triggerHaptic.impactLight();
     toggleHighlight(
       selectedVerse.id,
       selectedVerse.bookId,
@@ -106,9 +98,7 @@ export const VerseActionBar: React.FC<Props> = ({
   };
 
   const handleClearHighlight = () => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {}
+    triggerHaptic.impactLight();
     removeHighlight(selectedVerse.id);
   };
 
@@ -196,7 +186,7 @@ export const VerseActionBar: React.FC<Props> = ({
                 },
               ]}
               onPress={() => {
-                try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+                triggerHaptic.impactLight();
                 onOpenDevotion();
               }}
               accessibilityRole="button"
@@ -218,7 +208,7 @@ export const VerseActionBar: React.FC<Props> = ({
             <TouchableOpacity
               style={[styles.actionBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
               onPress={() => {
-                try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+                triggerHaptic.impactLight();
                 onOpenWordStudy();
               }}
               accessibilityRole="button"
@@ -233,7 +223,7 @@ export const VerseActionBar: React.FC<Props> = ({
             <TouchableOpacity
               style={[styles.actionBtn, { backgroundColor: palette.surface, borderColor: palette.border }]}
               onPress={() => {
-                try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+                triggerHaptic.impactLight();
                 onPlayFromVerse(selectedVerse.verse);
               }}
               accessibilityRole="button"

@@ -10,7 +10,7 @@ import {
   Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import { triggerHaptic } from '../../utils/haptics';
 import {
   X,
   Search,
@@ -75,9 +75,7 @@ export const DevotionsListModal: React.FC<Props> = ({
   }, [devotions, searchQuery, selectedTagFilter]);
 
   const handleShareDevotion = (item: DevotionItem) => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {}
+    triggerHaptic.impactLight();
 
     const titleLine = item.title ? `✨ ${item.title}\n\n` : '';
     let connectedSection = '';
@@ -237,7 +235,7 @@ export const DevotionsListModal: React.FC<Props> = ({
               <View style={styles.cardHeader}>
                 <TouchableOpacity
                   onPress={() => {
-                    try { Haptics.selectionAsync(); } catch {}
+                    triggerHaptic.selection();
                     onSelectDevotionPassage(item.bookId, item.bookName, item.chapter, item.verse);
                     onClose();
                   }}
@@ -289,7 +287,7 @@ export const DevotionsListModal: React.FC<Props> = ({
                       <TouchableOpacity
                         key={`${cv.bookId}_${cv.chapter}_${cv.verse}_${idx}`}
                         onPress={() => {
-                          try { Haptics.selectionAsync(); } catch {}
+                          triggerHaptic.selection();
                           onSelectDevotionPassage(cv.bookId, cv.bookName, cv.chapter, cv.verse);
                           onClose();
                         }}
@@ -320,7 +318,7 @@ export const DevotionsListModal: React.FC<Props> = ({
               <View style={[styles.cardFooter, { borderTopColor: palette.borderSubtle }]}>
                 <TouchableOpacity
                   onPress={() => {
-                    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+                    triggerHaptic.impactLight();
                     onSelectDevotionPassage(item.bookId, item.bookName, item.chapter, item.verse);
                     onClose();
                   }}

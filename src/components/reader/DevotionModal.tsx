@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useSQLiteContext } from 'expo-sqlite';
-import * as Haptics from 'expo-haptics';
+import { triggerHaptic } from '../../utils/haptics';
 import {
   X,
   Share2,
@@ -99,9 +99,7 @@ export const DevotionModal: React.FC<Props> = ({
   if (!verse) return null;
 
   const handleToggleTag = (tag: string) => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {}
+    triggerHaptic.impactLight();
     setSelectedTags((prev) =>
       prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
     );
@@ -116,17 +114,13 @@ export const DevotionModal: React.FC<Props> = ({
       return;
     }
 
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {}
+    triggerHaptic.impactLight();
     setSelectedTags((prev) => [...prev, cleaned]);
     setCustomTagInput('');
   };
 
   const handleRemoveTag = (tagToRemove: string) => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {}
+    triggerHaptic.impactLight();
     setSelectedTags((prev) => prev.filter((t) => t !== tagToRemove));
   };
 
@@ -149,9 +143,7 @@ export const DevotionModal: React.FC<Props> = ({
     setIsAddingVerse(true);
     try {
       const v = await getSingleVerse(db, targetBook.id, targetChapter, targetVerse);
-      try {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-      } catch {}
+      triggerHaptic.impactLight();
 
       setConnectedVerses((prev) => [
         ...prev,
@@ -172,9 +164,7 @@ export const DevotionModal: React.FC<Props> = ({
   };
 
   const handleRemoveConnectedVerse = (index: number) => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {}
+    triggerHaptic.impactLight();
     setConnectedVerses((prev) => prev.filter((_, i) => i !== index));
   };
 
@@ -184,9 +174,7 @@ export const DevotionModal: React.FC<Props> = ({
       return;
     }
 
-    try {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    } catch {}
+    triggerHaptic.success();
     setIsSaving(true);
 
     const saved = saveDevotion({
@@ -219,9 +207,7 @@ export const DevotionModal: React.FC<Props> = ({
           text: 'Delete',
           style: 'destructive',
           onPress: () => {
-            try {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-            } catch {}
+            triggerHaptic.warning();
             deleteDevotion(existingDevotion.id);
             if (onDeleted) onDeleted(existingDevotion.id);
             onClose();
@@ -232,9 +218,7 @@ export const DevotionModal: React.FC<Props> = ({
   };
 
   const handleShare = () => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {}
+    triggerHaptic.impactLight();
 
     const titleLine = title.trim() ? `✨ ${title.trim()}\n\n` : '';
     

@@ -1,6 +1,6 @@
 import React, { useMemo } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { triggerHaptic } from '../../utils/haptics';
 import { ArchaicWord, Verse } from '../../types';
 import { useThemeStore } from '../../store/useThemeStore';
 import { useReaderStore } from '../../store/useReaderStore';
@@ -62,7 +62,7 @@ export const VerseRow: React.FC<Props> = React.memo(
       <TouchableOpacity
         activeOpacity={0.8}
         onPress={() => {
-          try { Haptics.selectionAsync(); } catch {}
+          triggerHaptic.selection();
           onSelect(verse.verse);
         }}
         style={[
@@ -92,7 +92,7 @@ export const VerseRow: React.FC<Props> = React.memo(
                 <Text
                   key={index}
                   onPress={() => {
-                    try { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); } catch {}
+                    triggerHaptic.impactLight();
                     onPressArchaicWord(token.definition!);
                   }}
                   style={[

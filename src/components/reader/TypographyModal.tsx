@@ -36,6 +36,8 @@ export const TypographyModal: React.FC<Props> = ({ visible, onClose }) => {
     setShowRedLetters,
     showArchaicUnderlines,
     setShowArchaicUnderlines,
+    hapticsEnabled,
+    setHapticsEnabled,
     audioPitch,
     audioRate,
     selectedVoiceId,
@@ -309,6 +311,20 @@ export const TypographyModal: React.FC<Props> = ({ visible, onClose }) => {
                     value={showArchaicUnderlines}
                     onValueChange={setShowArchaicUnderlines}
                     thumbColor={showArchaicUnderlines ? palette.accent : '#F4F4F5'}
+                    trackColor={{ false: '#71717A', true: palette.accentSubtle }}
+                  />
+                </View>
+
+                {/* Haptic Feedback Toggle */}
+                <View style={[styles.switchRow, { borderTopColor: palette.borderSubtle, borderTopWidth: 1, marginTop: 12 }]}>
+                  <View style={{ flex: 1, marginRight: 12 }}>
+                    <Text style={[styles.switchLabel, { color: palette.textPrimary }]}>Haptic Feedback / Vibration</Text>
+                    <Text style={[styles.switchSubLabel, { color: palette.textSecondary }]}>Vibrate on clicks, selections, and devotional actions</Text>
+                  </View>
+                  <Switch
+                    value={hapticsEnabled}
+                    onValueChange={setHapticsEnabled}
+                    thumbColor={hapticsEnabled ? palette.accent : '#F4F4F5'}
                     trackColor={{ false: '#71717A', true: palette.accentSubtle }}
                   />
                 </View>

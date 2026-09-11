@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { View, Text, StyleSheet, FlatList, TouchableOpacity, Alert, Share, TextInput } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { triggerHaptic } from '../../utils/haptics';
 import {
   Bookmark,
   Highlighter,
@@ -101,9 +101,7 @@ export const LibraryScreen: React.FC<Props> = ({ onNavigateTab }) => {
   };
 
   const handleShareDevotion = (item: DevotionItem) => {
-    try {
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    } catch {}
+    triggerHaptic.impactLight();
 
     const titleLine = item.title ? `✨ ${item.title}\n\n` : '';
     
@@ -143,9 +141,7 @@ export const LibraryScreen: React.FC<Props> = ({ onNavigateTab }) => {
           text: 'Delete',
           style: 'destructive',
           onPress: () => {
-            try {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-            } catch {}
+            triggerHaptic.warning();
             deleteDevotion(item.id);
           },
         },

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
+import { triggerHaptic } from '../../utils/haptics';
 import { BookOpen, Search, Bookmark, Home } from 'lucide-react-native';
 import { ActiveTab } from '../../types';
 import { useThemeStore } from '../../store/useThemeStore';
@@ -46,7 +46,7 @@ export const BottomTabBar: React.FC<Props> = ({ activeTab, onSelectTab }) => {
             activeOpacity={0.7}
             style={styles.tabButton}
             onPress={() => {
-              try { Haptics.selectionAsync(); } catch {}
+              triggerHaptic.selection();
               onSelectTab(tab.id);
             }}
             accessibilityRole="tab"

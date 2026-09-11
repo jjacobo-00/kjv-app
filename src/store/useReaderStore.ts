@@ -22,6 +22,7 @@ interface ReaderState {
   fontFamily: FontFamily;
   showRedLetters: boolean;
   showArchaicUnderlines: boolean;
+  hapticsEnabled: boolean;
   isAudioPlaying: boolean;
   speakingVerseIndex: number | null;
   audioPitch: number;
@@ -44,6 +45,7 @@ interface ReaderState {
   setFontFamily: (family: FontFamily) => void;
   setShowRedLetters: (show: boolean) => void;
   setShowArchaicUnderlines: (show: boolean) => void;
+  setHapticsEnabled: (enabled: boolean) => void;
   setAudioState: (isPlaying: boolean, verseIndex?: number | null) => void;
   setAudioPitch: (pitch: number) => void;
   setAudioRate: (rate: number) => void;
@@ -74,6 +76,7 @@ export const useReaderStore = create<ReaderState>()(
       fontFamily: DEFAULT_TYPOGRAPHY.fontFamily,
       showRedLetters: DEFAULT_TYPOGRAPHY.showRedLetters,
       showArchaicUnderlines: true,
+      hapticsEnabled: false,
       isAudioPlaying: false,
       speakingVerseIndex: null,
       audioPitch: 0.86,
@@ -189,6 +192,10 @@ export const useReaderStore = create<ReaderState>()(
         set({ showArchaicUnderlines });
       },
 
+      setHapticsEnabled: (hapticsEnabled: boolean) => {
+        set({ hapticsEnabled });
+      },
+
       setAudioState: (isAudioPlaying: boolean, speakingVerseIndex: number | null = null) => {
         set({ isAudioPlaying, speakingVerseIndex });
       },
@@ -219,6 +226,7 @@ export const useReaderStore = create<ReaderState>()(
         fontFamily: state.fontFamily,
         showRedLetters: state.showRedLetters,
         showArchaicUnderlines: state.showArchaicUnderlines,
+        hapticsEnabled: state.hapticsEnabled,
         audioPitch: state.audioPitch,
         audioRate: state.audioRate,
         selectedVoiceId: state.selectedVoiceId,
